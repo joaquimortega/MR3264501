@@ -19,3 +19,8 @@ Write `e(t) = e^{2πit}`. `∫ u 𝓕φ = ∫ 𝓕u φ` for `u` integrable and `
 13. `exists_mem_PW_of_tendsto`: `∫ g 𝓕φ = lim ∫ f_j 𝓕φ = 0`; item 4.
 14. `fourierInv_mem_PW`: `𝓕⁻F ∈ 𝓢`; `∫ 𝓕⁻F 𝓕φ = ∫ F φ = 0`. `hasSpectrumIn_fourierInv`: the same with `F` integrable; `Fφ = 0` a.e.
 15. `exists_eq_fourierInv_of_mem_PW`: by 6 `f ∈ L²`; `F₀ = 𝓕f` in `L²` (`Lp.fourierTransformₗᵢ`). `∫ F₀ φ = ∫ f 𝓕φ = 0` for `φ` off `K`: `F₀ = 0` a.e. off `K`; put `F = 1_K F₀`, integrable since `K` is bounded. `f = 𝓕⁻F` a.e., both continuous.
+16. `zero_mem_PW`, `PW_add`, `PW_sub`, `PW_smul`: `f 𝓕φ` is integrable by Hölder (`𝓕φ ∈ L^q`), so the integral is additive. `HasSpectrumIn` alone is not additive.
+17. `conv_fourierInv`: Fubini, `∫ 𝓕⁻H(y) θ(x-y) dy = ∫ H(ξ) e(⟪x,ξ⟫) 𝓕θ(ξ) dξ`.
+
+Items 1, 3, 9, 11 and `hasSpectrumIn_fourierInv` hold for any set `K` (no hypothesis): the cut-offs make the test functions compactly supported.
+Library results that may shorten the proofs (check names and conventions): `TemperedDistribution.ae_eq_fourierInv_convolution_of_isVanishingOn`, `TemperedDistribution.hasTemperateGrowth_schwartzConvolution`, `Integrable.integral_bilin_fourierInv_eq` (Tau Ceti).

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import StableSampling.Basic
+public import TauCeti.Analysis.Fourier.VanDerCorput
 
 /-!
 # Lemma 2.4 fails for the circle

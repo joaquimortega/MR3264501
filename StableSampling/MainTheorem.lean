@@ -37,7 +37,7 @@ theorem IsMultiplier.isInterpolating (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsComp
   sorry
 
 /-- (b) ⇒ (a) for `p ≥ 2`; regularity is not needed. -/
-theorem IsSampling.isMultiplier (hp : 2 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
+theorem IsSampling.isMultiplier (hp : 2 ≤ p) (hK : IsCompact K)
     (hf : IsFundDomain K) (h : IsSampling p K (lattice n)) : IsMultiplier p (chi K) := by
   sorry
 

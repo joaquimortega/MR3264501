@@ -61,7 +61,7 @@ theorem exists_sub_mem_of_isInterpolating (hp : 1 ≤ p) (hK : IsCompact K)
   sorry
 
 /-- **Lemma 2.6 (b)**. -/
-theorem isInterpolating_of_interior (hp : 1 ≤ p) (hK : IsCompact K)
+theorem isInterpolating_of_interior (hp : 1 ≤ p)
     (h : ∀ x : E n, ∃ k : Fin n → ℤ, x - latticePt k ∈ interior K) :
     IsInterpolating p K (lattice n) := by
   sorry

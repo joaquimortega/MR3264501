@@ -6,3 +6,4 @@ Dictionary (private lemmas, first step): `ft f ξ = 𝓕f(ξ/κ)`; `invFt F x = 
 * `lemma_2_4`: `g = 𝓕⁻F`. `lemma_2_4_circle`: radius `(2π)^{-1}`: scale `circleWave`.
 * `section_4`: `feffermanSet = 2π • exampleSet`. `corollary_5_1_dim_one`: `IsRestrictionIso` of the cube, uniqueness from sampling; `IsC1Domain`: `ρ(y) = ±y₀ - π` near `±π`.
 * `lemma_2_1_top`: a continuous function is bounded by its essential supremum.
+* Not covered: the remark of p. 347 on `φχ_B` (N-12).

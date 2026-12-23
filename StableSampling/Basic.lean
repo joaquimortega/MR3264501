@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import StableSampling.Defs
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 
 /-!
 # Functions with compact spectrum
@@ -22,9 +23,23 @@ namespace StableSampling
 
 variable {n : ℕ} {p q : ℝ≥0∞} {K L U : Set (E n)}
 
+theorem zero_mem_PW : (0 : E n → ℂ) ∈ PW p K := by
+  sorry
+
+theorem PW_add (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g ∈ PW p K) :
+    f + g ∈ PW p K := by
+  sorry
+
+theorem PW_sub (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g ∈ PW p K) :
+    f - g ∈ PW p K := by
+  sorry
+
+theorem PW_smul (c : ℂ) {f : E n → ℂ} (hf : f ∈ PW p K) : c • f ∈ PW p K := by
+  sorry
+
 /-- The spectral condition for Schwartz functions that do not have compact support. -/
 theorem HasSpectrumIn.integral_eq_zero {f : E n → ℂ} (hp : 1 ≤ p) (hf : MemLp f p volume)
-    (hK : IsCompact K) (h : HasSpectrumIn f K) (φ : 𝓢(E n, ℂ)) (hφ : Disjoint (tsupport φ) K) :
+    (h : HasSpectrumIn f K) (φ : 𝓢(E n, ℂ)) (hφ : Disjoint (tsupport φ) K) :
     ∫ x, f x * 𝓕 (φ : E n → ℂ) x = 0 := by
   sorry
 
@@ -35,7 +50,7 @@ theorem exists_reproducing (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
   sorry
 
 /-- **Reproducing formula** `f = f ⋆ θ` (5.1). -/
-theorem eq_integral_of_mem_PW (hp : 1 ≤ p) (hK : IsCompact K) {f : E n → ℂ} (hf : f ∈ PW p K)
+theorem eq_integral_of_mem_PW (hp : 1 ≤ p) {f : E n → ℂ} (hf : f ∈ PW p K)
     (θ : 𝓢(E n, ℂ)) (hθ : ∀ᶠ ξ in 𝓝ˢ K, 𝓕 (θ : E n → ℂ) ξ = 1) (x : E n) :
     f x = ∫ y, f y * θ (x - y) := by
   sorry
@@ -76,9 +91,14 @@ theorem eLpNorm_conv_le (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
   sorry
 
 /-- The convolution localizes the spectrum. -/
-theorem conv_mem_PW (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume) (hL : IsClosed L)
-    (h : HasSpectrumIn f L) (θ : 𝓢(E n, ℂ)) (hθ : HasCompactSupport (𝓕 (θ : E n → ℂ))) :
+theorem conv_mem_PW (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
+    (h : HasSpectrumIn f L) (θ : 𝓢(E n, ℂ)) :
     conv f θ ∈ PW p (L ∩ tsupport (𝓕 (θ : E n → ℂ))) := by
+  sorry
+
+/-- The convolution multiplies the Fourier transform by `𝓕 θ`. -/
+theorem conv_fourierInv {H : E n → ℂ} (hH : Integrable H) (θ : 𝓢(E n, ℂ)) :
+    conv (𝓕⁻ H) θ = 𝓕⁻ (fun ξ ↦ H ξ * 𝓕 (θ : E n → ℂ) ξ) := by
   sorry
 
 /-- Every function has its spectrum in the whole space. -/
@@ -96,8 +116,7 @@ theorem HasSpectrumIn.translate {f : E n → ℂ} (h : HasSpectrumIn f K) (y : E
   sorry
 
 /-- The spectrum of a product with a Schwartz function. -/
-theorem HasSpectrumIn.mul_schwartz (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
-    (hK : IsCompact K) (h : HasSpectrumIn f K) (g : 𝓢(E n, ℂ))
+theorem HasSpectrumIn.mul_schwartz {f : E n → ℂ} (h : HasSpectrumIn f K) (g : 𝓢(E n, ℂ))
     (hg : HasCompactSupport (𝓕 (g : E n → ℂ))) :
     HasSpectrumIn (fun x ↦ f x * g x) (K + tsupport (𝓕 (g : E n → ℂ))) := by
   sorry
@@ -121,8 +140,8 @@ theorem fourierInv_mem_PW (F : 𝓢(E n, ℂ)) (hF : tsupport F ⊆ K) (p : ℝ�
   sorry
 
 /-- The spectrum of the inverse Fourier transform of an integrable function. -/
-theorem hasSpectrumIn_fourierInv {F : E n → ℂ} (hF : Integrable F) (h : ∀ᵐ ξ, ξ ∉ K → F ξ = 0)
-    (hK : IsClosed K) : HasSpectrumIn (𝓕⁻ F) K := by
+theorem hasSpectrumIn_fourierInv {F : E n → ℂ} (hF : Integrable F) (h : ∀ᵐ ξ, ξ ∉ K → F ξ = 0) :
+    HasSpectrumIn (𝓕⁻ F) K := by
   sorry
 
 /-- A function of `E_K^p`, `p ≤ 2`, is the inverse Fourier transform of a function that vanishes

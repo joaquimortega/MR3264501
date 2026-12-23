@@ -30,7 +30,7 @@ variable {n : ℕ} {p q : ℝ≥0∞} {K U : Set (E n)}
 def halfSpace (v : E n) : Set (E n) := {ξ | 0 < ⟪ξ, v⟫}
 
 /-- **Meyer's lemma**, for test functions that vanish near the hyperplanes. -/
-theorem eLpNorm_halfSpace_le {ι : Type*} [Fintype ι] (hp : 1 ≤ p) (hp' : p ≠ ∞) (hU : IsOpen U)
+theorem eLpNorm_halfSpace_le {ι : Type*} [Fintype ι] (hp : p ≠ 0) (hp' : p ≠ ∞) (hU : IsOpen U)
     {C : ℝ≥0} (hC : ∀ F : 𝓢(E n, ℂ), HasCompactSupport F → tsupport F ⊆ U →
       Disjoint (tsupport F) (frontier K) →
         eLpNorm (𝓕⁻ (K.indicator F)) p volume ≤ C * eLpNorm (𝓕⁻ (F : E n → ℂ)) p volume)
@@ -57,6 +57,12 @@ theorem exists_approx_away_hyperplane (hp : 1 < p) (hp' : p ≠ ∞) {v : E n} (
 cube. -/
 def strip (i j : Fin n) (a s b δ : ℝ) : Set (E n) :=
   {x | x i ∈ Icc a (a + 1) ∧ x j - (s * x i + b) ∈ Ico 0 δ ∧ ∀ l, l ≠ i → l ≠ j → x l ∈ Icc 0 1}
+
+/-- The volume of a planar set times a cube. -/
+theorem volume_planar_prod_cube {i j : Fin n} (hij : i ≠ j) {S : Set (ℝ × ℝ)}
+    (hS : MeasurableSet S) :
+    volume {x : E n | (x i, x j) ∈ S ∧ ∀ l, l ≠ i → l ≠ j → x l ∈ Icc (0 : ℝ) 1} = volume S := by
+  sorry
 
 /-- The half-space multiplier along a strip: the pairing of the indicator functions of the two parts
 of the strip. -/

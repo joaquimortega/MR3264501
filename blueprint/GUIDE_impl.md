@@ -22,7 +22,7 @@ Practical notes.
 * The linters of `lakefile.toml` must be silent in your files: no unused variables, no `simp` warnings, lines ≤ 100, no `Classical` decidability remarks.
 * You may put `omit [..] in` before a theorem when `linter.unusedSectionVars` asks for it; this is not a change of the statement. `Defs.lean` and all `variable` lines are frozen too.
 * If you cannot finish something, say exactly which declarations still contain `sorry`. An honest partial result is useful; a hidden gap is not.
-* Only Tau Ceti modules that are already compiled can be imported (the package store is mounted read-only).
+* Only Tau Ceti modules that are already compiled can be imported (the package store is mounted read-only). You may add `public import`s to your files. If a useful Tau Ceti module is not compiled, name it in your report; do not compile it.
 * Keep commands short: build one module, not everything; run independent non-Lean commands in parallel.
 * **The paper.** `/data/lean/papers-lean/MR3264501/literature/PUBLMAT_58214_17.pdf`, 11 pages; `literature/` is read-only for you. Entries `N-xx` are in `NOTEBOOK.md`: where the paper is wrong, follow the blueprint.
 * **Libraries.** Index of the common library: `/data/lean/papers-lean/toolkit-releases/v0.3.0/INDEX.md` (`.lake/packages/AnalysisToolkit`). Tau Ceti has a large harmonic analysis library (`.lake/packages/TauCeti/TauCeti/Analysis/{Fourier,Distribution}`): search it before proving anything.

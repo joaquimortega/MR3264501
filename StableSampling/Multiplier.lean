@@ -27,7 +27,7 @@ variable {n : ℕ} {p q : ℝ≥0∞} {m : E n → ℂ}
 /-- The multiplier inequality extends from the Schwartz class to all functions of `L^p` that are
 inverse Fourier transforms of integrable functions. -/
 theorem IsMultiplier.exists_fourierMultiplierBound (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplier p m) :
+    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplier p m) :
     ∃ C : ℝ≥0, TauCeti.FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C := by
   sorry
 
@@ -37,8 +37,8 @@ theorem isMultiplier_of_fourierMultiplierBound {C : ℝ≥0}
   sorry
 
 /-- A multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
-theorem IsMultiplier.conjExponent (hp : 1 < p) (hp' : p ≠ ∞) (hpq : p.HolderConjugate q)
-    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplier p m) :
+theorem IsMultiplier.conjExponent (hp' : p ≠ ∞) (hpq : p.HolderConjugate q)
+    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplier p m) :
     IsMultiplier q m := by
   sorry
 
@@ -53,8 +53,8 @@ def IsPeriodicMultiplier (p : ℝ≥0∞) (m : E n → ℂ) : Prop :=
     eLpNorm (𝓕⁻ fun ξ ↦ m ξ * trigPoly c ξ) p volume ≤ C * eLpNorm c p Measure.count
 
 /-- The inequality of a periodic multiplier for absolutely convergent Fourier series. -/
-theorem IsPeriodicMultiplier.exists_le_of_summable (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m)
+theorem IsPeriodicMultiplier.exists_le_of_summable
+    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m)
     (h : IsPeriodicMultiplier p m) :
     ∃ C : ℝ≥0, ∀ c : (Fin n → ℤ) → ℂ, Summable (fun k ↦ ‖c k‖) →
       eLpNorm (𝓕⁻ fun ξ ↦ m ξ * ∑' k, c k * Real.fourierChar (-⟪latticePt k, ξ⟫)) p volume ≤
@@ -62,8 +62,8 @@ theorem IsPeriodicMultiplier.exists_le_of_summable (hp : 1 ≤ p) (hp' : p ≠ �
   sorry
 
 /-- **Lemma 3.1**. -/
-theorem isMultiplier_iff_isPeriodicMultiplier (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m) :
+theorem isMultiplier_iff_isPeriodicMultiplier (hp : 1 ≤ p)
+    (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m) :
     IsMultiplier p m ↔ IsPeriodicMultiplier p m := by
   sorry
 

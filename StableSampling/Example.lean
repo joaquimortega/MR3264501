@@ -35,7 +35,8 @@ theorem isFundDomain_exampleSet : IsFundDomain exampleSet := by
 theorem volume_frontier_exampleSet : volume (frontier exampleSet) = 0 := by
   sorry
 
-/-- The set of the example is not regular: it has a cusp at `(0, 1)`. -/
+/-- The set of the example has a cusp at `(0, 1)`: it does not satisfy Definition 2.1 with
+rectangular coordinates. -/
 theorem not_isLocalEpigraph_exampleSet : ¬ IsLocalEpigraph exampleSet := by
   sorry
 

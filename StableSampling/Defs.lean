@@ -53,7 +53,8 @@ def PW (p : ℝ≥0∞) (K : Set (E n)) : Set (E n → ℂ) :=
 def sampleNorm (p : ℝ≥0∞) (Λ : Set (E n)) (f : E n → ℂ) : ℝ≥0∞ :=
   eLpNorm (fun x : Λ ↦ f x) p Measure.count
 
-/-- `Λ` is a set of stable sampling for `E_K^p` (Definition 2.2). -/
+/-- `Λ` is a set of stable sampling for `E_K^p` (Definition 2.2; the paper asks also that `Λ` is
+uniformly separated, which holds for the lattice). -/
 def IsSampling (p : ℝ≥0∞) (K Λ : Set (E n)) : Prop :=
   ∃ C : ℝ≥0, ∀ f ∈ PW p K, eLpNorm f p volume ≤ C * sampleNorm p Λ f
 
@@ -78,7 +79,8 @@ def IsFundDomain (K : Set (E n)) : Prop :=
     ∀ k : Fin n → ℤ, k ≠ 0 → volume {x | x ∈ K ∧ x - latticePt k ∈ K} = 0
 
 /-- Condition (b) of Definition 2.1: near each boundary point, `K` is the epigraph of a continuous
-function `A` in the direction of a unit vector `ν`; `A` is a function on the hyperplane `νᗮ`. -/
+function `A` in the direction of a unit vector `ν`; `A` is a function on the hyperplane `νᗮ`. The
+coordinate systems are rectangular, as the proof of Lemma 2.4 needs. -/
 def IsLocalEpigraph (K : Set (E n)) : Prop :=
   ∀ x₀ ∈ frontier K, ∃ V ∈ 𝓝 x₀, ∃ ν : E n, ‖ν‖ = 1 ∧ ∃ A : (ℝ ∙ ν)ᗮ → ℝ, Continuous A ∧
     (∀ x ∈ V, x ∈ K ↔ A ((ℝ ∙ ν)ᗮ.orthogonalProjectionOnto x) ≤ ⟪ν, x⟫) ∧

@@ -42,7 +42,9 @@ def EK (p : ℝ≥0∞) (K : Set (E n)) : Set (E n → ℂ) :=
   {f | Continuous f ∧ MemLp f p volume ∧
     ∀ φ : 𝓢(E n, ℂ), HasCompactSupport φ → Disjoint (tsupport φ) K → ∫ x, f x * ft φ x = 0}
 
-/-- Stable sampling (Definition 2.2): `‖f‖_p^p ≤ C ∑ |f(γ)|^p`. -/
+/-- Stable sampling (Definition 2.2): `‖f‖_p^p ≤ C ∑ |f(γ)|^p`. The paper asks
+also that `Γ` is uniformly separated: this holds for lattices, and it is proved for complete
+interpolating sequences. -/
 def IsStableSampling (p : ℝ) (K Γ : Set (E n)) : Prop :=
   ∃ C : ℝ≥0, ∀ f ∈ EK (ENNReal.ofReal p) K,
     ∫⁻ x, ‖f x‖ₑ ^ p ≤ C * ∑' γ : Γ, ‖f γ‖ₑ ^ p
@@ -154,8 +156,8 @@ theorem lemma_2_6_a (hp : 1 < p) (hK : IsCompact K)
     (h : IsStableInterpolation p K (lattice n)) : ⋃ k, translate K k = univ := by
   sorry
 
-/-- **Lemma 2.6 (b)**. -/
-theorem lemma_2_6_b (hp : 1 < p) (hK : IsCompact K)
+/-- **Lemma 2.6 (b)**; compactness of `K` is not needed. -/
+theorem lemma_2_6_b (hp : 1 < p)
     (h : ⋃ k, translate (interior K) k = univ) : IsStableInterpolation p K (lattice n) := by
   sorry
 
@@ -167,14 +169,14 @@ theorem isFundamentalDomain_of_isIsomorphism (hp : 1 < p) (hK : IsCompact K)
 
 /-- A multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
 theorem isMultiplierFL_conjExponent {q : ℝ} (hpq : p.HolderConjugate q) {m : E n → ℂ}
-    (hm : Measurable m) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplierFL p m) :
+    (hm : Measurable m) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplierFL p m) :
     IsMultiplierFL q m := by
   sorry
 
 /-- **Lemma 3.1**. In (b) the periodic functions are trigonometric polynomials, since for `p > 2`
 the product of `m` and a distribution of `𝓕ℓ^p` has no meaning. -/
-theorem lemma_3_1 (hp : 1 < p) {m : E n → ℂ} (hm : Measurable m) {B : ℝ} (hB : ∀ ξ, ‖m ξ‖ ≤ B)
-    (hc : HasCompactSupport m) :
+theorem lemma_3_1 (hp : 1 < p) {m : E n → ℂ} (hm : Measurable m) {B : ℝ}
+    (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m) :
     IsMultiplierFL p m ↔ ∃ C : ℝ≥0, ∀ c : (Fin n → ℤ) →₀ ℂ,
       ∫⁻ x, ‖invFt (fun ξ ↦ m ξ *
         c.sum fun k a ↦ a * Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ))) x‖ₑ ^ p ≤
@@ -242,7 +244,7 @@ theorem section_4 (hp : 1 < p) (hp2 : p ≠ 2) :
       ¬ IsStableSampling p feffermanSet (lattice 2) := by
   sorry
 
-/-- The set of Section 4 does not satisfy Definition 2.1. -/
+/-- The set of Section 4 does not satisfy Definition 2.1 with rectangular coordinates. -/
 theorem not_isRegularCompact_feffermanSet : ¬ IsRegularCompact feffermanSet := by
   sorry
 
