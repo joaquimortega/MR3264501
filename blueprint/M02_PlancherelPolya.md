@@ -1,0 +1,6 @@
+# M02 — `PlancherelPolya.lean`: Lemma 2.1
+Depends on: M01; AnalysisToolkit `Sequences.Separated`: `IsSeparatedFor.exists_tsum_one_add_dist_rpow_le`, `IsSeparatedFor.countable`.
+1. `isSeparatedFor_lattice`, `δ = 1`: different points have a coordinate that differs by at least one, and `|x_i - y_i| ≤ dist x y`.
+2. `exists_tsum_schwartz_le`: `‖θ(z)‖ ≤ M(1+‖z‖)^{-(n+1)}` (`SchwartzMap.one_add_le_sup_seminorm_apply`) and the library.
+3. `exists_sampleNorm_le`. `p = ∞`: `|f(λ)| ≤ ‖f‖_∞` by continuity. `p < ∞`: `θ` of `exists_reproducing` with `U = univ`; `f = conv f θ`, so by Hölder for the measure `|θ(λ-y)|dy`: `|f(λ)|^p ≤ ‖θ‖₁^{p-1} ∫ |f(y)|^p |θ(λ-y)| dy`. Sum in `λ` (Tonelli, `Λ` countable) and use 2.
+   `sampleNorm` with the counting measure: `eLpNorm_eq_lintegral_rpow_enorm`, `lintegral_count`.
