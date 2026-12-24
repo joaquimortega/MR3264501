@@ -23,17 +23,34 @@ imports them all.
 
 **From `Basic`** only `eLpNorm_conv_le` is used (and the definition `conv`).
 
-**Item 6.** `v` is not normalized (the length of the parameter interval is `2R/‖v‖`). `‖f - f⋆ψ_ε‖_p → 0`
-is not taken from a general approximate identity: `f` is bounded, so `f⋆ψ_ε - f` is uniformly bounded
-and it is enough to have `L¹` convergence (`exists_approx_identity`, from the continuity of translations
-in `L¹`); then `‖g‖_p^p ≤ ‖g‖_∞^{p-1}‖g‖₁` (`tendsto_eLpNorm_of_bound`), which also treats `M_λf`.
-The cut-offs have values in `[0,1]`, so `B = 1`.
+**Item 6.** `v` is not normalized (the length of the parameter interval is `2R/‖v‖`). The cut-offs are
+smooth bumps between the balls of radii one and two (`exists_schwartz_cutoff`, on `ℝ` and on `ℝⁿ`),
+with values in `[0,1]`, so `B = 1`. `‖f - f⋆ψ_ε‖_p → 0` is Tau Ceti's `L^p` approximate identity
+`tendsto_eLpNorm_convolution_comp_inv_smul_sub` (`exists_approx_identity`), and the convolution
+theorem is `Real.convolution_fourierInv_eq` (`conv_fourierInv_schwartz`). `‖M_λf‖_p → 0` is
+`tendsto_eLpNorm_lineAvg` (weights `wideWeight`), from the logarithmic convexity of the norms
+`eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow` between `L^1` and `L^∞`. The other steps of
+`exists_approx_away_hyperplane` are `exists_bounded_representative`, `exists_small_lineAvg` and
+`exists_testFunction_sub_lineAvg`.
+
+**Meyer's lemma** (item 5) is split into `indicator_dilate_eq` (the dilate cut to `K` is the dilate
+of the cut to `H_v`), `testFunction_sum_dilate`, `eLpNorm_sqrt_sum_indicator_le` (M12 and `hC`) and
+`eLpNorm_sqrt_sum_dilate` (the dilation factor).
 
 **`volume_planar_prod_cube`** is as in the document. **Item 7** does not split the coordinates: the map
 `y ↦ y + (s y_i + b) e_j` (a shear and a translation) sends a box onto the strip, so `𝓕 1_P` is a product
 of one-dimensional transforms (`fourier_chi_strip`); a second shear turns `H_v` into `{ζ_i > 0}`.
-`c ≠ 0`: only `Im I_η ≤ -1/(20π)` is computed (`τ/(η²+τ²) ≥ 1/10`), not the limit of `I_η`.
+`c ≠ 0`: only `Im I_η ≤ -1/(20π)` is computed (`τ/(η²+τ²) ≥ 1/10`), not the limit of `I_η`; the
+steps are `lineF_Icc_mul_star`, `tendsto_integral_Ioi_exp_mul` (Abel),
+`integral_Ioi_exp_mul_integral_fourierChar` and `im_inv_two_pi_mul_le`. The volume and the
+boundedness of a strip are `volume_strip` and `isBounded_strip`.
 
 **Item 8.** Meyer's lemma and the duality are one lemma, `enorm_sum_pairing_le`:
 `‖∑_k ∫_{H_k} 𝓕1_{A_k} conj 𝓕1_{B_k}‖ ≤ C ‖S(1_A)‖_p ‖S(1_B)‖_q`; the two cases `p < 2`, `p > 2` only
-choose which of `E_k`, `P_k` is `A_k`.
+choose which of `E_k`, `P_k` is `A_k` (`enorm_le_mul_rpow`, with the strips of
+`exists_kakeya_strips`). The square functions of general families are `sqsum`, with Cauchy–Schwarz
+and Hölder in `enorm_sum_integral_mul_le`; the limit in the `k`-th pairing is
+`tendsto_integral_halfSpace`.
+
+**Item 2.** The linear algebra (`dρ` and `⟪·,v⟫` are opposite multiples) is
+`exists_neg_smul_of_inner_neg`.

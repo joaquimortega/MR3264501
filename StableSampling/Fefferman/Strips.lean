@@ -21,7 +21,7 @@ open scoped ENNReal NNReal FourierTransform SchwartzMap RealInnerProductSpace Po
 
 namespace StableSampling
 
-variable {n : ℕ} {p q : ℝ≥0∞} {K U : Set (E n)}
+variable {n : ℕ}
 
 /-! ### Strips -/
 
@@ -64,13 +64,15 @@ theorem volume_planar_prod_cube {i j : Fin n} (hij : i ≠ j) {S : Set (ℝ × �
   simp
 
 /-- The shear `y ↦ y + c y_m e_k`. -/
-def shear (k m : Fin n) (c : ℝ) (y : E n) : E n := y + (c * y m) • EuclideanSpace.single k 1
+private def shear (k m : Fin n) (c : ℝ) (y : E n) : E n := y + (c * y m) • EuclideanSpace.single k 1
 
-theorem shear_apply (k m l : Fin n) (c : ℝ) (y : E n) :
+/-- Only the coordinate `k` is changed by the shear. -/
+private theorem shear_apply (k m l : Fin n) (c : ℝ) (y : E n) :
     shear k m c y l = if l = k then y l + c * y m else y l := by
   by_cases h : l = k <;> simp [shear, h]
 
-theorem measurePreserving_shear {k m : Fin n} (h : k ≠ m) (c : ℝ) :
+/-- A shear preserves the Lebesgue measure. -/
+private theorem measurePreserving_shear {k m : Fin n} (h : k ≠ m) (c : ℝ) :
     MeasurePreserving (shear k m c) volume volume := by
   have h1 := Real.volume_preserving_transvectionStruct ⟨k, m, h, c⟩
   have h2 := ((PiLp.volume_preserving_toLp (Fin n)).comp h1).comp
@@ -84,7 +86,7 @@ theorem measurePreserving_shear {k m : Fin n} (h : k ≠ m) (c : ℝ) :
   split_ifs <;> simp
 
 /-- The shear as a measurable equivalence. -/
-def shearEquiv {k m : Fin n} (h : k ≠ m) (c : ℝ) : E n ≃ᵐ E n where
+private def shearEquiv {k m : Fin n} (h : k ≠ m) (c : ℝ) : E n ≃ᵐ E n where
   toFun := shear k m c
   invFun := shear k m (-c)
   left_inv y := by
@@ -102,29 +104,33 @@ def shearEquiv {k m : Fin n} (h : k ≠ m) (c : ℝ) : E n ≃ᵐ E n where
     change Measurable (shear k m (-c))
     unfold shear; fun_prop
 
-theorem integral_comp_shear {k m : Fin n} (h : k ≠ m) (c : ℝ) (F : E n → ℂ) :
+/-- The integral is invariant under the change of variables by a shear. -/
+private theorem integral_comp_shear {k m : Fin n} (h : k ≠ m) (c : ℝ) (F : E n → ℂ) :
     ∫ y, F (shear k m c y) = ∫ y, F y :=
   (measurePreserving_shear h c).integral_comp (shearEquiv h c).measurableEmbedding F
 
-theorem integral_prod_coord (f : Fin n → ℝ → ℂ) :
+/-- Fubini in `ℝⁿ` for a product of functions of one coordinate each. -/
+private theorem integral_prod_coord (f : Fin n → ℝ → ℂ) :
     ∫ y : E n, ∏ l, f l (y l) = ∏ l, ∫ t, f l t := by
   rw [← integral_fintype_prod_volume_eq_prod]
   exact (PiLp.volume_preserving_ofLp (Fin n)).integral_comp
     (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm.measurableEmbedding fun z ↦ ∏ l, f l (z l)
 
 /-- The Fourier transform of the indicator function of a set of the line. -/
-def lineF (I : Set ℝ) : ℝ → ℂ := 𝓕 (I.indicator 1 : ℝ → ℂ)
+private def lineF (I : Set ℝ) : ℝ → ℂ := 𝓕 (I.indicator 1 : ℝ → ℂ)
 
 /-- The sides of the box that the strip is the image of. -/
-def stripSide (i j : Fin n) (a δ : ℝ) (l : Fin n) : Set ℝ :=
+private def stripSide (i j : Fin n) (a δ : ℝ) (l : Fin n) : Set ℝ :=
   if l = i then Icc a (a + 1) else if l = j then Ico 0 δ else Icc 0 1
 
-theorem measurableSet_stripSide (i j : Fin n) (a δ : ℝ) (l : Fin n) :
+/-- The sides of the box are measurable. -/
+private theorem measurableSet_stripSide (i j : Fin n) (a δ : ℝ) (l : Fin n) :
     MeasurableSet (stripSide i j a δ l) := by
   unfold stripSide
   split_ifs
   exacts [measurableSet_Icc, measurableSet_Ico, measurableSet_Icc]
 
+/-- Strips are measurable. -/
 theorem measurableSet_strip (i j : Fin n) (a s b δ : ℝ) : MeasurableSet (strip i j a s b δ) := by
   have h : ∀ l : Fin n, Measurable fun x : E n ↦ x l := fun l ↦ by fun_prop
   change MeasurableSet ({x : E n | x i ∈ Icc a (a + 1)} ∩
@@ -138,7 +144,69 @@ theorem measurableSet_strip (i j : Fin n) (a s b δ : ℝ) : MeasurableSet (stri
     rw [this]
     exact .iInter fun l ↦ .iInter fun _ ↦ .iInter fun _ ↦ h l measurableSet_Icc
 
-theorem fourier_chi_strip {i j : Fin n} (hij : i ≠ j) (a s b δ : ℝ) (ξ : E n) :
+/-- A strip of width `δ` has volume `δ`. -/
+theorem volume_strip {i j : Fin n} (hij : i ≠ j) (a s b δ : ℝ) :
+    volume (strip i j a s b δ) = ENNReal.ofReal δ := by
+  set T : Set (ℝ × ℝ) := {z | z.1 ∈ Icc a (a + 1) ∧ z.2 - (s * z.1 + b) ∈ Ico 0 δ}
+  have hT : MeasurableSet T :=
+    (measurable_fst measurableSet_Icc).inter
+      ((measurable_snd.sub ((measurable_fst.const_mul _).add_const _)) measurableSet_Ico)
+  have h : strip i j a s b δ =
+      {x : E n | (x i, x j) ∈ T ∧ ∀ l, l ≠ i → l ≠ j → x l ∈ Icc (0 : ℝ) 1} := by
+    ext y
+    exact and_assoc.symm
+  have hsec : ∀ t : ℝ, volume (Prod.mk t ⁻¹' T) =
+      (Icc a (a + 1)).indicator (fun _ ↦ ENNReal.ofReal δ) t := by
+    intro t
+    by_cases ht : t ∈ Icc a (a + 1)
+    · have : Prod.mk t ⁻¹' T = Ico (s * t + b) (s * t + b + δ) := by
+        ext y
+        simp only [T, mem_preimage, mem_ofPred_eq, ht, true_and, mem_Ico, sub_nonneg,
+          sub_lt_iff_lt_add']
+      rw [this, indicator_of_mem ht, Real.volume_Ico, add_sub_cancel_left]
+    · have : Prod.mk t ⁻¹' T = ∅ := eq_empty_of_forall_notMem fun y hy ↦ ht hy.1
+      rw [this, indicator_of_notMem ht, measure_empty]
+  rw [h, volume_planar_prod_cube hij hT, Measure.volume_eq_prod, Measure.prod_apply hT]
+  simp_rw [hsec]
+  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, add_sub_cancel_left,
+    ENNReal.ofReal_one, mul_one]
+
+/-- Strips are bounded. -/
+theorem isBounded_strip (i j : Fin n) (a s b δ : ℝ) :
+    Bornology.IsBounded (strip i j a s b δ) := by
+  set R : ℝ := |a| + 1 + (|s| * (|a| + 1) + |b| + |δ|) + 1
+  refine (Metric.isBounded_closedBall (x := (0 : E n)) (r := √(∑ _l : Fin n, R ^ 2))).subset
+    fun y hy ↦ ?_
+  rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq]
+  refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun l _ ↦ ?_)
+  refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+  obtain ⟨h1, h2, h3⟩ := hy
+  have hyi : |y i| ≤ |a| + 1 := by
+    rw [abs_le]
+    constructor <;> linarith [h1.1, h1.2, le_abs_self a, neg_abs_le a]
+  have hsy : |s * y i| ≤ |s| * (|a| + 1) := by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left hyi (abs_nonneg _)
+  have h0 : 0 ≤ |s| * (|a| + 1) := by positivity
+  rw [Real.norm_eq_abs]
+  by_cases hli : l = i
+  · subst hli
+    linarith [abs_nonneg b, abs_nonneg δ]
+  by_cases hlj : l = j
+  · subst hlj
+    have h4 : |y l| ≤ |s| * (|a| + 1) + |b| + |δ| := by
+      rw [abs_le]
+      rw [abs_le] at hsy
+      constructor <;>
+        linarith [h2.1, h2.2, hsy.1, hsy.2, le_abs_self b, neg_abs_le b, le_abs_self δ,
+          abs_nonneg δ]
+    linarith [abs_nonneg a]
+  · have h4 := h3 l hli hlj
+    have h5 : |y l| ≤ 1 := abs_le.2 ⟨by linarith [h4.1], h4.2⟩
+    linarith [abs_nonneg a, abs_nonneg b, abs_nonneg δ]
+
+/-- The Fourier transform of the indicator function of a strip is a product of one-dimensional
+transforms, in the sheared frequency variables, times a unimodular factor. -/
+private theorem fourier_chi_strip {i j : Fin n} (hij : i ≠ j) (a s b δ : ℝ) (ξ : E n) :
     𝓕 (chi (strip i j a s b δ)) ξ = (Real.fourierChar (-(b * ξ j)) : ℂ) *
       ∏ l, lineF (stripSide i j a δ l) (shear i j s ξ l) := by
   set T : E n → E n := fun y ↦ shear j i s y + b • EuclideanSpace.single j 1 with hT
@@ -213,16 +281,19 @@ theorem fourier_chi_strip {i j : Fin n} (hij : i ≠ j) (a s b δ : ℝ) (ξ : E
 
 /-! ### The pairing constant -/
 
+/-- The indicator function of a set of finite measure is integrable. -/
 theorem integrable_indicator_one {α : Type*} [MeasurableSpace α] {μ : Measure α} {I : Set α}
     (hI : MeasurableSet I) (hI' : μ I ≠ ∞) : Integrable (I.indicator (1 : α → ℂ)) μ :=
   (integrable_indicator_iff hI).2 (integrableOn_const (C := (1 : ℂ)) hI')
 
-theorem memLp_two_lineF {I : Set ℝ} (hI : MeasurableSet I) (hI' : volume I ≠ ∞) :
+/-- The transform of the indicator function of a set of finite measure is in `L²`. -/
+private theorem memLp_two_lineF {I : Set ℝ} (hI : MeasurableSet I) (hI' : volume I ≠ ∞) :
     MemLp (lineF I) 2 volume :=
-  (integrable_indicator_one hI hI').memLp_fourier_two 
+  (integrable_indicator_one hI hI').memLp_fourier_two
     (memLp_indicator_const 2 hI.nullMeasurableSet 1 (Or.inr hI'))
 
-theorem integral_lineF_mul_star {I : Set ℝ} (hI : MeasurableSet I) (hI' : volume I ≠ ∞) :
+/-- Plancherel for the indicator function of a set of the line. -/
+private theorem integral_lineF_mul_star {I : Set ℝ} (hI : MeasurableSet I) (hI' : volume I ≠ ∞) :
     ∫ t, lineF I t * star (lineF I t) = (volume.real I : ℂ) := by
   have h2 : MemLp (I.indicator (1 : ℝ → ℂ)) 2 volume :=
     memLp_indicator_const 2 hI.nullMeasurableSet 1 (Or.inr hI')
@@ -235,138 +306,140 @@ theorem integral_lineF_mul_star {I : Set ℝ} (hI : MeasurableSet I) (hI' : volu
   refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
   simp only [lineF, Complex.star_def, Complex.mul_conj', Complex.ofReal_pow]
 
+/-- The transform of the indicator function of an interval, as an integral of characters. -/
+private theorem lineF_Icc (a b t : ℝ) :
+    lineF (Icc a b) t = ∫ u in Icc a b, (Real.fourierChar (-(u * t)) : ℂ) := by
+  rw [lineF, Real.fourier_real_eq, ← integral_indicator measurableSet_Icc]
+  refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+  by_cases hu : u ∈ Icc a b <;> simp [hu, Circle.smul_def]
+
+/-- The product of the transforms of two intervals is the integral of the characters of the
+differences of their points. -/
+private theorem lineF_Icc_mul_star (a b c d t : ℝ) :
+    lineF (Icc a b) t * star (lineF (Icc c d) t) =
+      ∫ z, (Real.fourierChar (-(t * (z.1 - z.2))) : ℂ)
+        ∂(volume.restrict (Icc a b)).prod (volume.restrict (Icc c d)) := by
+  have h : star (lineF (Icc c d) t) = ∫ u in Icc c d, (Real.fourierChar (u * t) : ℂ) := by
+    rw [lineF_Icc, Complex.star_def, ← integral_conj]
+    refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+    simp only [← Circle.coe_inv_eq_conj, AddChar.map_neg_eq_inv, inv_inv]
+  rw [h, lineF_Icc, ← integral_prod_mul]
+  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
+  simp only []
+  rw [← Circle.coe_mul, ← AddChar.map_add_eq_mul]
+  congr 3
+  ring
+
+/-- Abel summation: damping factors that tend to one do not change the limit of the integral. -/
+private theorem tendsto_integral_Ioi_exp_mul {F : ℝ → ℂ} (hF : IntegrableOn F (Ioi 0))
+    {w : ℕ → ℝ} (hw0 : ∀ k, 0 ≤ w k) (hw : Tendsto w atTop (𝓝 0)) :
+    Tendsto (fun k ↦ ∫ t in Ioi (0 : ℝ), (Real.exp (-(2 * Real.pi * w k * t)) : ℂ) * F t) atTop
+      (𝓝 (∫ t in Ioi (0 : ℝ), F t)) := by
+  refine tendsto_integral_of_dominated_convergence (fun t ↦ ‖F t‖)
+    (fun k ↦ (Continuous.aestronglyMeasurable (by fun_prop)).mul hF.1) hF.norm
+    (fun k ↦ ?_) (Eventually.of_forall fun t ↦ ?_)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    refine mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ?_)
+    have : 0 ≤ 2 * Real.pi * w k * t :=
+      mul_nonneg (mul_nonneg Real.two_pi_pos.le (hw0 k)) (le_of_lt ht)
+    linarith
+  · have h1 : Continuous fun x : ℝ ↦ (Real.exp (-(2 * Real.pi * x * t)) : ℂ) := by fun_prop
+    have h2 : Tendsto (fun k ↦ (Real.exp (-(2 * Real.pi * w k * t)) : ℂ)) atTop (𝓝 1) := by
+      simpa [Function.comp_def] using (h1.tendsto 0).comp hw
+    simpa using h2.mul_const (F t)
+
+/-- The damped integral over the half-line of a superposition of characters. -/
+private theorem integral_Ioi_exp_mul_integral_fourierChar {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] {τ : α → ℝ} (hτ : Measurable τ) {η : ℝ} (hη : 0 < η) :
+    Integrable (fun z ↦ (2 * Real.pi * ((η : ℂ) + τ z * Complex.I))⁻¹) μ ∧
+      ∫ t in Ioi (0 : ℝ), (Real.exp (-(2 * Real.pi * η * t)) : ℂ) *
+          ∫ z, (Real.fourierChar (-(t * τ z)) : ℂ) ∂μ =
+        ∫ z, (2 * Real.pi * ((η : ℂ) + τ z * Complex.I))⁻¹ ∂μ := by
+  set c : α → ℂ := fun z ↦ -(2 * Real.pi * ((η : ℂ) + τ z * Complex.I)) with hc
+  have hcre : ∀ z, (c z).re = -(2 * Real.pi * η) := fun z ↦ by simp [hc]
+  have hneg : -(2 * Real.pi * η) < 0 := neg_lt_zero.2 (mul_pos Real.two_pi_pos hη)
+  have hpt : ∀ (t : ℝ) z, (Real.exp (-(2 * Real.pi * η * t)) : ℂ) *
+      (Real.fourierChar (-(t * τ z)) : ℂ) = Complex.exp (c z * t) := by
+    intro t z
+    rw [Real.fourierChar_apply, Complex.ofReal_exp, ← Complex.exp_add]
+    congr 1
+    simp only [hc]
+    push_cast
+    ring
+  have hint : Integrable (fun y : ℝ × α ↦ Complex.exp (c y.2 * y.1))
+      ((volume.restrict (Ioi 0)).prod μ) := by
+    have h1 : Integrable (fun y : ℝ × α ↦ Real.exp (-(2 * Real.pi * η) * y.1) * 1)
+        ((volume.restrict (Ioi 0)).prod μ) := by
+      refine Integrable.mul_prod (f := fun t : ℝ ↦ Real.exp (-(2 * Real.pi * η) * t))
+        (g := fun _ : α ↦ (1 : ℝ)) ?_ (integrable_const _)
+      exact exp_neg_integrableOn_Ioi 0 (mul_pos Real.two_pi_pos hη)
+    refine h1.mono' (by fun_prop) (Eventually.of_forall fun y ↦ ?_)
+    rw [Complex.norm_exp, mul_one, Complex.re_mul_ofReal, hcre]
+  have hz : ∀ z, ∫ t in Ioi (0 : ℝ), Complex.exp (c z * t) =
+      (2 * Real.pi * ((η : ℂ) + τ z * Complex.I))⁻¹ := by
+    intro z
+    rw [integral_exp_mul_complex_Ioi ((hcre z).trans_lt hneg), Complex.ofReal_zero, mul_zero,
+      Complex.exp_zero, hc, neg_div_neg_eq, one_div]
+  refine ⟨hint.integral_prod_right.congr (Eventually.of_forall hz), ?_⟩
+  simp only [← integral_const_mul, hpt]
+  rw [integral_integral_swap hint]
+  exact integral_congr_ae (Eventually.of_forall hz)
+
+/-- The imaginary part of the kernel of the previous lemma is negative, uniformly in the
+damping. -/
+private theorem im_inv_two_pi_mul_le {η τ : ℝ} (hη0 : 0 ≤ η) (hη1 : η ≤ 1) (hτ1 : 1 ≤ τ)
+    (hτ3 : τ ≤ 3) :
+    ((2 * Real.pi * ((η : ℂ) + τ * Complex.I))⁻¹).im ≤ -(1 / (20 * Real.pi)) := by
+  have hpi := Real.pi_pos
+  have h0 : η ^ 2 + τ ^ 2 ≠ 0 := by positivity
+  have hn : Complex.normSq (2 * Real.pi * ((η : ℂ) + τ * Complex.I)) =
+      (2 * Real.pi) ^ 2 * (η ^ 2 + τ ^ 2) := by
+    simp [Complex.normSq_apply]
+    ring
+  have hi : (2 * Real.pi * ((η : ℂ) + τ * Complex.I)).im = 2 * Real.pi * τ := by simp
+  have hv : ((2 * Real.pi * ((η : ℂ) + τ * Complex.I))⁻¹).im =
+      -(τ / (2 * Real.pi * (η ^ 2 + τ ^ 2))) := by
+    rw [Complex.inv_im, hn, hi]
+    field_simp
+  rw [hv, neg_le_neg_iff, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+  have hwk : η ^ 2 ≤ 1 := pow_le_one₀ hη0 hη1
+  have : η ^ 2 + τ ^ 2 ≤ 10 * τ := by nlinarith only [hwk, hτ1, hτ3]
+  nlinarith
+
 /-- The pairing of the Fourier transforms of `[2, 3]` and `[0, 1]` on the positive half-line. -/
-theorem integral_Ioi_lineF_ne_zero :
+private theorem integral_Ioi_lineF_ne_zero :
     ∫ t in Ioi (0 : ℝ), lineF (Icc 2 (2 + 1)) t * star (lineF (Icc 0 (0 + 1)) t) ≠ 0 := by
   set F : ℝ → ℂ := fun t ↦ lineF (Icc 2 (2 + 1)) t * star (lineF (Icc 0 (0 + 1)) t) with hF
   set μ : Measure (ℝ × ℝ) :=
     (volume.restrict (Icc 2 (2 + 1))).prod (volume.restrict (Icc 0 (0 + 1))) with hμ
-  have hfin : IsFiniteMeasure μ := by rw [hμ]; infer_instance
   have hμ1 : μ.real univ = 1 := by
     rw [hμ, ← univ_prod_univ, measureReal_prod_prod]
     simp
-  have hFi : Integrable F (volume.restrict (Ioi 0)) := by
+  have hFi : IntegrableOn F (Ioi 0) := by
     have h1 := memLp_two_lineF (I := Icc 2 (2 + 1)) measurableSet_Icc (by simp)
     have h2 := memLp_two_lineF (I := Icc 0 (0 + 1)) measurableSet_Icc (by simp)
     exact (h1.integrable_mul h2.star).integrableOn
-  have hFeq : ∀ t, F t = ∫ z, (Real.fourierChar (-(t * (z.1 - z.2))) : ℂ) ∂μ := by
-    intro t
-    have h1 : ∀ a : ℝ, lineF (Icc a (a + 1)) t =
-        ∫ u in Icc a (a + 1), (Real.fourierChar (-(u * t)) : ℂ) := by
-      intro a
-      rw [lineF, Real.fourier_real_eq, ← integral_indicator measurableSet_Icc]
-      refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-      by_cases hu : u ∈ Icc a (a + 1) <;> simp [hu, Circle.smul_def]
-    have h2 : star (lineF (Icc 0 (0 + 1)) t) =
-        ∫ u in Icc (0 : ℝ) (0 + 1), (Real.fourierChar (u * t) : ℂ) := by
-      rw [h1, Complex.star_def, ← integral_conj]
-      refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-      simp only [← Circle.coe_inv_eq_conj, AddChar.map_neg_eq_inv, inv_inv]
-    rw [hF]
-    simp only []
-    rw [h2, h1, hμ, ← integral_prod_mul]
-    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    simp only []
-    rw [← Circle.coe_mul, ← AddChar.map_add_eq_mul]
-    congr 3
-    ring
-  set w : ℕ → ℝ := fun k ↦ 1 / ((k : ℝ) + 1) with hw
+  set w : ℕ → ℝ := fun k ↦ 1 / ((k : ℝ) + 1)
   have hw0 : ∀ k, 0 < w k := fun k ↦ by positivity
-  have hw1 : ∀ k, w k ≤ 1 := fun k ↦ by
-    rw [hw]
-    exact (div_le_one (by positivity)).2 (by simp)
-  set J : ℕ → ℂ := fun k ↦ ∫ t in Ioi (0 : ℝ), (Real.exp (-(2 * Real.pi * w k * t)) : ℂ) * F t
-  have hlim : Tendsto J atTop (𝓝 (∫ t in Ioi (0 : ℝ), F t)) := by
-    refine tendsto_integral_of_dominated_convergence (fun t ↦ ‖F t‖)
-      (fun k ↦ (Continuous.aestronglyMeasurable (by fun_prop)).mul hFi.1) hFi.norm
-      (fun k ↦ ?_) (Eventually.of_forall fun t ↦ ?_)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-      refine mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ?_)
-      have : 0 ≤ 2 * Real.pi * w k * t := by
-        have := hw0 k
-        have : 0 < t := ht
-        positivity
-      linarith
-    · have h1 : Tendsto (fun k ↦ (Real.exp (-(2 * Real.pi * w k * t)) : ℂ)) atTop (𝓝 1) := by
-        have h2 : Tendsto w atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-        have h3 : Continuous fun x : ℝ ↦ (Real.exp (-(2 * Real.pi * x * t)) : ℂ) := by fun_prop
-        have := (h3.tendsto 0).comp h2
-        simpa [Function.comp_def] using this
-      simpa using h1.mul_const (F t)
-  have hJim : ∀ k, (J k).im ≤ -(1 / (20 * Real.pi)) := by
+  have hw1 : ∀ k, w k ≤ 1 := fun k ↦ (div_le_one (by positivity)).2 (by simp)
+  have hlim := tendsto_integral_Ioi_exp_mul hFi (fun k ↦ (hw0 k).le)
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have hJim : ∀ k, (∫ t in Ioi (0 : ℝ), (Real.exp (-(2 * Real.pi * w k * t)) : ℂ) * F t).im ≤
+      -(1 / (20 * Real.pi)) := by
     intro k
-    set c : ℝ × ℝ → ℂ := fun z ↦ -(2 * Real.pi * ((w k : ℂ) + (z.1 - z.2 : ℝ) * Complex.I))
-      with hc
-    have hcre : ∀ z, (c z).re < 0 := by
-      intro z
-      have : (c z).re = -(2 * Real.pi * w k) := by simp [hc]
-      rw [this, neg_lt_zero]
-      have := hw0 k
-      positivity
-    have hpt : ∀ t z, (Real.exp (-(2 * Real.pi * w k * t)) : ℂ) *
-        (Real.fourierChar (-(t * (z.1 - z.2))) : ℂ) = Complex.exp (c z * t) := by
-      intro t z
-      rw [Real.fourierChar_apply, Complex.ofReal_exp, ← Complex.exp_add]
-      congr 1
-      simp only [hc]
-      push_cast
-      ring
-    have hint : Integrable (fun y : ℝ × (ℝ × ℝ) ↦ Complex.exp (c y.2 * y.1))
-        ((volume.restrict (Ioi 0)).prod μ) := by
-      have h1 : Integrable (fun y : ℝ × (ℝ × ℝ) ↦ Real.exp (-(2 * Real.pi * w k) * y.1) * 1)
-          ((volume.restrict (Ioi 0)).prod μ) := by
-        refine Integrable.mul_prod (f := fun t : ℝ ↦ Real.exp (-(2 * Real.pi * w k) * t))
-          (g := fun _ : ℝ × ℝ ↦ (1 : ℝ)) ?_ (integrable_const _)
-        have := hw0 k
-        exact exp_neg_integrableOn_Ioi 0 (by positivity : (0 : ℝ) < 2 * Real.pi * w k)
-      refine h1.mono' (Continuous.aestronglyMeasurable (by fun_prop))
-        (Eventually.of_forall fun y ↦ ?_)
-      rw [Complex.norm_exp, mul_one]
-      refine (Real.exp_le_exp.2 (le_of_eq ?_))
-      simp [hc]
-    have hJk : J k = ∫ z, -(c z)⁻¹ ∂μ := by
-      have h1 : J k = ∫ t in Ioi (0 : ℝ), ∫ z, Complex.exp (c z * t) ∂μ := by
-        refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-        simp only [hFeq, ← integral_const_mul, hpt]
-      rw [h1, integral_integral_swap hint]
-      refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-      simp only []
-      rw [integral_exp_mul_complex_Ioi (hcre z), Complex.ofReal_zero, mul_zero, Complex.exp_zero,
-        neg_div, one_div]
-    have hci : Integrable (fun z ↦ -(c z)⁻¹) μ := by
-      have : Integrable (fun z ↦ ∫ t in Ioi (0 : ℝ), Complex.exp (c z * t)) μ :=
-        hint.integral_prod_right
-      refine this.congr (Eventually.of_forall fun z ↦ ?_)
-      simp only []
-      rw [integral_exp_mul_complex_Ioi (hcre z), Complex.ofReal_zero, mul_zero, Complex.exp_zero,
-        neg_div, one_div]
-    have him : (J k).im = ∫ z, (-(c z)⁻¹).im ∂μ := by
-      rw [hJk]
-      exact (integral_im hci).symm
-    have hbound : ∀ᵐ z ∂μ, (-(c z)⁻¹).im ≤ -(1 / (20 * Real.pi)) := by
+    obtain ⟨hci, hJ⟩ := integral_Ioi_exp_mul_integral_fourierChar (μ := μ)
+      (τ := fun z : ℝ × ℝ ↦ z.1 - z.2) (by fun_prop) (hw0 k)
+    simp only [hF, lineF_Icc_mul_star, ← hμ]
+    rw [hJ, ← RCLike.im_to_complex, ← integral_im hci]
+    have hbound : ∀ᵐ z ∂μ, ((2 * Real.pi * ((w k : ℂ) + (z.1 - z.2 : ℝ) * Complex.I))⁻¹).im ≤
+        -(1 / (20 * Real.pi)) := by
       have h1 : ∀ᵐ z ∂μ, z ∈ Icc (2 : ℝ) (2 + 1) ×ˢ Icc (0 : ℝ) (0 + 1) := by
         rw [hμ, Measure.prod_restrict]
         exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
       filter_upwards [h1] with z hz
       obtain ⟨⟨h2, h3⟩, h4, h5⟩ := hz
-      set τ := z.1 - z.2 with hτ
-      have hτ1 : 1 ≤ τ := by linarith
-      have hτ3 : τ ≤ 3 := by linarith
-      have hpi := Real.pi_pos
-      have hn : Complex.normSq (c z) = (2 * Real.pi) ^ 2 * (w k ^ 2 + τ ^ 2) := by
-        simp [hc, Complex.normSq_apply, ← hτ]
-        ring
-      have hi : (c z).im = -(2 * Real.pi * τ) := by simp [hc, ← hτ]
-      have hv : (-(c z)⁻¹).im = -(τ / (2 * Real.pi * (w k ^ 2 + τ ^ 2))) := by
-        rw [Complex.neg_im, Complex.inv_im, hn, hi]
-        have : w k ^ 2 + τ ^ 2 ≠ 0 := by positivity
-        field_simp
-      rw [hv, neg_le_neg_iff, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
-      have hwk : w k ^ 2 ≤ 1 := pow_le_one₀ (hw0 k).le (hw1 k)
-      have : w k ^ 2 + τ ^ 2 ≤ 10 * τ := by nlinarith only [hwk, hτ1, hτ3]
-      nlinarith
-    rw [him]
+      exact im_inv_two_pi_mul_le (hw0 k).le (hw1 k) (by linarith) (by linarith)
     refine (integral_mono_ae hci.im (integrable_const _) hbound).trans_eq ?_
     rw [integral_const, hμ1, one_smul]
   intro h0
