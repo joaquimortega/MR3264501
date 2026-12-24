@@ -14,3 +14,26 @@ Depends on: M01, M11, M12. C. Fefferman, Ann. of Math. 94 (1971), with Meyer's l
    *Case `p < 2`.* `f_k = 1_{E_k}`, `g_k = 1_{P_k}`, `1/p+1/q = 1`. `G_k^{(m)}` of 6 for `f_k`. By 7 (conjugated) and dominated convergence `∑_k∫𝓕⁻(1_{H_k}G_k^{(m)}) g_k = ∑_k∫_{H_k}G_k^{(m)} conj 𝓕g_k → ∑_kc̄δ = c̄` (`|G^{(m)}| ≤ B|𝓕f_k|`, `𝓕f_k𝓕g_k ∈ L¹`). On the other side, by Cauchy–Schwarz, Hölder and 5, `|…| ≤ ‖S(𝓕⁻1_{H_k}G_k^{(m)})‖_p‖S(1_{P_k})‖_q ≤ C‖S(𝓕⁻G_k^{(m)})‖_p·1 → C‖S(1_{E_k})‖_p`. Hölder on `⋃E_k`: `‖S(1_{E_k})‖_p ≤ |⋃E_k|^{1/p-1/2}(∑|E_k|)^{1/2} ≤ ε^{1/p-1/2}`. So `|c| ≤ Cε^{1/p-1/2}` for all `ε`: contradiction.
    *Case `p > 2`.* `f_k = 1_{P_k}`, `g_k = 1_{E_k}`: `|c| ≤ C‖S(1_{P_k})‖_p‖S(1_{E_k})‖_q ≤ C·1·ε^{1/q-1/2}`, `q < 2`.
 9. `IsC1Domain.not_isMultiplier`: 2 for `v_s ≠ 0`, `U = univ`, 4, 8 with the first two coordinates.
+
+## Implementation notes
+
+**Files.** `Fefferman/Meyer.lean` (half-spaces, dilations, Meyer's lemma), `Fefferman/Approx.lean` (item 6),
+`Fefferman/Strips.lean` (strips and item 7), `Fefferman.lean` (items 8, 9, 1–4). `StableSampling.Fefferman`
+imports them all.
+
+**From `Basic`** only `eLpNorm_conv_le` is used (and the definition `conv`).
+
+**Item 6.** `v` is not normalized (the length of the parameter interval is `2R/‖v‖`). `‖f - f⋆ψ_ε‖_p → 0`
+is not taken from a general approximate identity: `f` is bounded, so `f⋆ψ_ε - f` is uniformly bounded
+and it is enough to have `L¹` convergence (`exists_approx_identity`, from the continuity of translations
+in `L¹`); then `‖g‖_p^p ≤ ‖g‖_∞^{p-1}‖g‖₁` (`tendsto_eLpNorm_of_bound`), which also treats `M_λf`.
+The cut-offs have values in `[0,1]`, so `B = 1`.
+
+**`volume_planar_prod_cube`** is as in the document. **Item 7** does not split the coordinates: the map
+`y ↦ y + (s y_i + b) e_j` (a shear and a translation) sends a box onto the strip, so `𝓕 1_P` is a product
+of one-dimensional transforms (`fourier_chi_strip`); a second shear turns `H_v` into `{ζ_i > 0}`.
+`c ≠ 0`: only `Im I_η ≤ -1/(20π)` is computed (`τ/(η²+τ²) ≥ 1/10`), not the limit of `I_η`.
+
+**Item 8.** Meyer's lemma and the duality are one lemma, `enorm_sum_pairing_le`:
+`‖∑_k ∫_{H_k} 𝓕1_{A_k} conj 𝓕1_{B_k}‖ ≤ C ‖S(1_A)‖_p ‖S(1_B)‖_q`; the two cases `p < 2`, `p > 2` only
+choose which of `E_k`, `P_k` is `A_k`.
