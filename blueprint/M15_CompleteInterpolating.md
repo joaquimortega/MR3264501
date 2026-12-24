@@ -16,3 +16,27 @@ Depends on: M02, M08, M13. `Lp`-spaces: `X = {f ∈ Lp : HasSpectrumIn f K}`, cl
    *`p ≤ 2`, `|∂K| = 0`.* `w = 𝓕⁻g`; `w_j ∈ C_c^∞(ℝⁿ∖∂K)`, `w_j = 1_Kw_j + 1_{Kᶜ}w_j → w` in `L¹` and `L²` since `∂K` is a null set; `𝓕w_j → g` in `L^q`, `q ≥ 2`. By (ii) and property 4: `B(f,𝓕w_j) = ∫f𝓕(1_Kw_j) = ∫1_K𝓕f w_j → ∫1_K𝓕f w`.
    **For `p < 2` the condition cannot be dropped**: there are compact sets `K`, `|K| > 0`, with `E_K^p = {0}` (Katznelson, Hirschman); then `Λ = ∅` is complete interpolating and `χ_K` is not a multiplier.
 8. `not_isCompleteInterpolating`: 6, `IsC1Domain.exists_hasHalfSpaceBlowup`, `not_isRestrictedMultiplier` (`U = univ`).
+
+## Implementation notes
+
+* The module is split: `CompleteInterpolating/Operator.lean` (steps 1-3), `Form.lean` (step 4),
+  `Approximation.lean` (cut-offs, `L^r` bounds, density; namespace `StableSampling.Section5`) and
+  `CompleteInterpolating.lean` (steps 5-8). No statement was changed.
+* Step 1: the closed graph theorem gives the interpolation operator `ℓ^p(Λ) → L^p` for any `Λ`
+  (`Lp` of the counting measure of the subtype); countability of `Λ` is not used.
+* Step 3: `T₂` and `T₁` are only used to build one bounded projection `T` of `L^p` onto the
+  functions with spectrum in `K` (`exists_projection`).
+* Step 4: the averaging is stated for an arbitrary bounded `T` (`exists_average_form`), with the
+  property "if `b_x(f,g) = c` for all `x` then `B f g = c`".
+* Step 5: the duality representation of `B(·,g)` is not needed. The class of `conv f θ` is the
+  Bochner integral `∫ θ(y) τ_y f dy` (Tau Ceti, `integral_smul_translateLp_ae_eq_convolution`), and
+  the continuous linear map `B(·,g)` passes through it. The same lemma applied to the pairing
+  `∫ f g` replaces the Fubini computation `∫ (conv f θ) g = ∫ f g` of (ii).
+* Step 7: the claim `B(f,g) = ∫ 𝓕⁻(1_K 𝓕f) g` holds for every Schwartz `f`, so `𝓕f` need not have
+  compact support and no density in `f` is used. In the case `p ≤ 2` the test functions `g` are
+  passed to the integrable functions of `L^q ∩ L²` (mollification and truncation,
+  `of_forall_schwartz_of_tendsto`), which contain the simple functions of the norming lemma. In the
+  case `p ≥ 2` the norming lemma for `h ∈ L^p` suffices, with density of `𝓢` in `L^q` only.
+* The elementary bound of step 7 is used in the form `∫ |v|^r ≤ (sup |v|)^{r-2} ‖v‖₂²`.
+* Lean: statements with `SchwartzMap.toLp` in large proofs make `isDefEq` very slow when the
+  measure is left to `volume_tac` or `set` introduces the functions; the long proofs are split.
