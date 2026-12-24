@@ -7,3 +7,9 @@ Depends on: M09, M13. `h(t) = √(1/4-(t-1/2)²)`, `0 ≤ t ≤ 1`.
 5. `not_isSampling` — **valid for all `p ≠ 2`**, without Theorem 3.1. `U = {0 < x₀ < 1, -5/8 < x₁ < 1/4}`. In `U`: `x ∈ K ⇔ x₁ ≥ -h(x₀)`; and if `x ∈ U∖K` then `x+e₁ ∈ K` with `3/8 < x₁+1`. Suppose sampling with constant `C`. `F ∈ C_c^∞(U∖∂K)`: `F⁺ = K.indicator F`, `F⁻ = F-F⁺`, both `C_c^∞`; `f = 𝓕⁻(F⁺+F⁻(·-e₁)) ∈ PW p K`, `f(k) = 𝓕⁻F(k)`. `‖f‖_p ≤ C‖(𝓕⁻F(k))‖_p ≤ C'‖𝓕⁻F‖_p` (Lemma 2.1 for a ball that contains `U`). `F⁺ = χ·(F⁺+F⁻(·-e₁))` with `χ ∈ C_c^∞`, `χ = 1` on `U ∩ K` (`x₁ ≤ 1/4`), `χ = 0` for `x₁ ≥ 3/8`; so `‖𝓕⁻F⁺‖_p ≤ C''‖f‖_p`. That is `IsRestrictedMultiplier p K U`.
    For `s ∈ [0,1]`: `x_s = (1/2,0) - (s,1)/(2√(1+s²)) ∈ U`; near `x_s` `K` is the disc `D₁`, inner normal `(s,1) = e₁+se₀`: `hasHalfSpaceBlowup_of_defining`. `not_isRestrictedMultiplier` with `i = 1`, `j = 0`.
 6. `not_isMultiplier`: the same points with `IsMultiplier.isRestrictedMultiplier`.
+
+## Implementation notes
+* Step 4 is shorter than above: `(0,1) + tν ∈ K` gives `h(tν₀) ≤ -tν₁`, so `ν₀(1-tν₀) ≤ tν₁²` if `ν₀ > 0`; this is false for small `t`. Hence `ν₀ = 0`, `ν₁ = -1`, and no estimate of `K` near the cusp is needed. No ball-shaped `V` is chosen: a ball inside `V` is used.
+* Steps 2 and 3 use one null set, the lines `x₀ ∈ {0,1}` and the two graphs (`bdry`): it contains the overlaps of the translates and the frontier.
+* Step 5: the cut-off is `χ(x) = b(x)·τ(8(3/8-x₁))`, with `b` a bump equal to 1 on the ball of radius 3 and `τ = Real.smoothTransition`; Lemma 2.1 is applied to the closed ball of radius 2.
+* The lemmas of `Fefferman` (`not_isRestrictedMultiplier`, `IsMultiplier.isRestrictedMultiplier`, `hasHalfSpaceBlowup_of_defining`) are used through their statements.
