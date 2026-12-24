@@ -21,7 +21,7 @@ namespace StableSampling
 variable {n : ℕ} {p : ℝ≥0∞} {K : Set (E n)}
 
 /-- Aliasing: if `K ∩ (K + k)` has interior points, a function of `E_K^p` vanishes on `ℤⁿ`. -/
-theorem exists_aliasing (p : ℝ≥0∞) {k : Fin n → ℤ} (hk : k ≠ 0)
+theorem exists_aliasing (hp : p ≠ 0) {k : Fin n → ℤ} (hk : k ≠ 0)
     (h : (interior {x | x ∈ K ∧ x - latticePt k ∈ K}).Nonempty) :
     ∃ f ∈ PW p K, f ≠ 0 ∧ ∀ x ∈ lattice n, f x = 0 := by
   sorry

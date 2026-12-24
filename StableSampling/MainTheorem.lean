@@ -290,7 +290,7 @@ theorem IsMultiplier.isSampling (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsCompact K
   have hgp : g ∈ PW p K := by
     rw [hg, ← SchwartzMap.fourierInv_coe]
     simpa only [← SchwartzMap.fourierInv_coe] using
-      fourierInv_mem_PW F (hF.trans interior_subset) p
+      fourierInv_mem_PW F (hF.trans interior_subset) (zero_lt_one.trans hp).ne'
   have hsample : sampleNorm p (lattice n) g ≤
       sampleNorm p (lattice n) f + C' * eLpNorm (f - g) p volume := by
     have h1 : (fun x : lattice n ↦ g x) =

@@ -17,7 +17,7 @@ Write `e(t) = e^{2πit}`. `∫ u 𝓕φ = ∫ 𝓕u φ` for `u` integrable and `
 11. `mul_schwartz`: `g 𝓕φ = 𝓕Φ` with `Φ(ξ) = ∫ 𝓕g(η) φ(ξ+η) dη` [check: `𝓕Φ(x) = ∫ 𝓕g(η) e(⟪x,η⟫) dη 𝓕φ(x) = g(x)𝓕φ(x)`]. `Φ ≠ 0` at `ξ` needs `ξ + η ∈ supp φ`, `η ∈ supp 𝓕g`, so `supp Φ ⊆ supp φ - supp 𝓕g` (compact), off `K` if `supp φ` is off `K + supp 𝓕g`. `Φ ∈ C_c^∞` (convolution of `φ` with the reflection of `𝓕g`).
 12. `exists_schwartz_eq_mul`: by 3 `f` is smooth and `∂^αf = conv f (∂^αθ)` is bounded: `f` has temperate growth, `SchwartzMap.smulLeftCLM` (or `bilinLeftCLM`).
 13. `exists_mem_PW_of_tendsto`: `∫ g 𝓕φ = lim ∫ f_j 𝓕φ = 0`; item 4.
-14. `fourierInv_mem_PW`: `𝓕⁻F ∈ 𝓢`; `∫ 𝓕⁻F 𝓕φ = ∫ F φ = 0`. `hasSpectrumIn_fourierInv`: the same with `F` integrable; `Fφ = 0` a.e.
+14. `fourierInv_mem_PW` (`p ≠ 0`: in Mathlib `MemLp f 0` asks for a support of finite measure): `𝓕⁻F ∈ 𝓢`; `∫ 𝓕⁻F 𝓕φ = ∫ F φ = 0`. `hasSpectrumIn_fourierInv`: the same with `F` integrable; `Fφ = 0` a.e.
 15. `exists_eq_fourierInv_of_mem_PW`: by 6 `f ∈ L²`; `F₀ = 𝓕f` in `L²` (`Lp.fourierTransformₗᵢ`). `∫ F₀ φ = ∫ f 𝓕φ = 0` for `φ` off `K`: `F₀ = 0` a.e. off `K`; put `F = 1_K F₀`, integrable since `K` is bounded. `f = 𝓕⁻F` a.e., both continuous.
 16. `zero_mem_PW`, `PW_add`, `PW_sub`, `PW_smul`: `f 𝓕φ` is integrable by Hölder (`𝓕φ ∈ L^q`), so the integral is additive. `HasSpectrumIn` alone is not additive.
 17. `conv_fourierInv`: Fubini, `∫ 𝓕⁻H(y) θ(x-y) dy = ∫ H(ξ) e(⟪x,ξ⟫) 𝓕θ(ξ) dξ`.
