@@ -10,3 +10,13 @@ Depends on: M04.
 7. (2.6 a) `⋃(K+k)` is closed (locally finite). If `x₀` is not in it: a ball `B` around `x₀` off all `K + k`, `φ ∈ C_c^∞(B)`, `φ ≥ 0`, `φ(x₀) = 1`. Let `f ∈ PW p K` with `f(k) = conj(𝓕φ(k))` (rapidly decreasing, in `ℓ^p`). `integral_mul_fourier_eq_tsum`: `∑|𝓕φ(k)|² = ∑_j ⟨𝓕f, φ(·-j)⟩ = 0`. So `𝓕φ(k) = 0` for all `k`; Poisson at `v = x₀`: `∑_kφ(x₀+k) = 0`, but it is `≥ 1`. No regularity of `K` is used.
 8. (2.6 b) The compact unit cube is covered by finitely many `interior K + k_i`; there are compact `D ⊆ interior K` with `⋃(D+k) = ℝⁿ` (shrink the finite cover) and `ψ ∈ C_c^∞(interior K)`, `ψ ≥ 0`, `ψ > 0` on `D`. `P = ∑_kψ(·+k)` is smooth, periodic, positive; `φ = ψ/P`, `∑_kφ(·+k) = 1`. `θ = 𝓕⁻φ`: `θ(j) = ∫φ e(⟪j,ξ⟫) = ∫_{[0,1)ⁿ}∑_kφ(ξ+k)e(⟪j,ξ⟫)dξ = δ_{j0}`. `f = synth θ a` is in `PW p K` and `f(j) = ∑_k a_kθ(j-k) = a_j`.
 9. `isFundDomain_of_isRestrictionIso`: 2 and 7.
+
+## Implementation notes
+* `exists_aliasing` carries `p ≠ 0` (the frozen statement was corrected on `main`): `MemLp f 0` asks for a support of finite measure.
+* 1. `f ≠ 0` is proved on the Fourier side, not by a density argument: the radius of the ball is at most `1/2`, so `F(c+k) = 0` and `F(c) = 1`; hence `F(· + k) - F ≠ 0` and `𝓕⁻` is injective on `𝓢`.
+* 3. `U = ball ∩ ⋂_{k ∈ T} (K - k)ᶜ` with `T` finite (no distances of compact sets). The Poisson step uses `integral_mul_fourier_eq_tsum` (M03) with `φ = 𝓕⁻(θ(x - ·))`; the terms `j ≠ 0` are pairings of `f` with `𝓕(φ(· - j))`.
+* 4, 5. The unfolding is over the half-open cube `[0,1)ⁿ` of `E n` (`integral_eq_setIntegral_cube_sum`, finitely many translates). The torus is reached by the map `rep = toLp ∘ measurableEquivPiIoc 0`, which preserves measure (`measurePreserving_coe_measurableEquivPiIoc`); only Tau Ceti's `UnitCube` and `FourierCoeff` are used. One lemma, `integral_fourierChar_mul_of_sum_eq_one` (a function with periodization `1` has the coefficients `δ_{k0}`), serves both 5 and 8.
+* 4. `‖𝓕⁻F‖₂ = ‖F‖₂` for `F ∈ L¹ ∩ L²` is not in Mathlib in this form; `fourierInv_memLp_two` proves it with the `L²` transform read as a tempered distribution.
+* 6. The piece `S'` is `S ∩ ball x (1/3)` (diameter `< 1 ≤ |k|`).
+* 7. `U` is built as in 3; `𝓕φ|ℤⁿ` is in `ℓ¹ ⊆ ℓ^p`.
+* 8. No compact sets `D`: `ψ` is a finite sum of bumps supported in `interior K` whose lattice translates cover the ball of radius `n`, which contains the unit cube.
