@@ -1,0 +1,39 @@
+Resolving dependencies
+Building StableSamplingChallenge
+⚠ [18399/18401] Replayed StableSamplingChallenge
+warning: StableSamplingChallenge.lean:198:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:204:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:211:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:226:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:238:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:246:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:253:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:259:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:266:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:271:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:276:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:281:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:286:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:292:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:299:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:309:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:319:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:325:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:332:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:338:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:344:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:350:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:357:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:364:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:369:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:376:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:382:8: declaration uses `sorry`
+warning: StableSamplingChallenge.lean:387:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, StableSampling.Paper.lemma_2_1, StableSampling.Paper.lemma_2_1_top, StableSampling.Paper.lemma_2_2, StableSampling.Paper.lemma_2_3, StableSampling.Paper.lemma_2_4, StableSampling.Paper.lemma_2_4_circle, StableSampling.Paper.lemma_2_5_a, StableSampling.Paper.lemma_2_5_b, StableSampling.Paper.isStableSampling_ball, StableSampling.Paper.isStableSampling_two_iff, StableSampling.Paper.lemma_2_6_a, StableSampling.Paper.lemma_2_6_b, StableSampling.Paper.isFundamentalDomain_of_isIsomorphism, StableSampling.Paper.isMultiplierFL_conjExponent, StableSampling.Paper.lemma_3_1, StableSampling.Paper.theorem_3_1, StableSampling.Paper.shannon, StableSampling.Paper.shannon_unique, StableSampling.Paper.shannon_two, StableSampling.Paper.shannon_top, StableSampling.Paper.shannon_one, StableSampling.Paper.fefferman, StableSampling.Paper.section_4, StableSampling.Paper.not_isRegularCompact_feffermanSet, StableSampling.Paper.isIsomorphism_of_isCompleteInterpolatingSeq, StableSampling.Paper.theorem_5_1, StableSampling.Paper.corollary_5_1, StableSampling.Paper.corollary_5_1_dim_one, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from StableSamplingChallenge
+Building StableSamplingSolution
+Build completed successfully (20338 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, StableSampling.Paper.lemma_2_1, StableSampling.Paper.lemma_2_1_top, StableSampling.Paper.lemma_2_2, StableSampling.Paper.lemma_2_3, StableSampling.Paper.lemma_2_4, StableSampling.Paper.lemma_2_4_circle, StableSampling.Paper.lemma_2_5_a, StableSampling.Paper.lemma_2_5_b, StableSampling.Paper.isStableSampling_ball, StableSampling.Paper.isStableSampling_two_iff, StableSampling.Paper.lemma_2_6_a, StableSampling.Paper.lemma_2_6_b, StableSampling.Paper.isFundamentalDomain_of_isIsomorphism, StableSampling.Paper.isMultiplierFL_conjExponent, StableSampling.Paper.lemma_3_1, StableSampling.Paper.theorem_3_1, StableSampling.Paper.shannon, StableSampling.Paper.shannon_unique, StableSampling.Paper.shannon_two, StableSampling.Paper.shannon_top, StableSampling.Paper.shannon_one, StableSampling.Paper.fefferman, StableSampling.Paper.section_4, StableSampling.Paper.not_isRegularCompact_feffermanSet, StableSampling.Paper.isIsomorphism_of_isCompleteInterpolatingSeq, StableSampling.Paper.theorem_5_1, StableSampling.Paper.corollary_5_1, StableSampling.Paper.corollary_5_1_dim_one, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from StableSamplingSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

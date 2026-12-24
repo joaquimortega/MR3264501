@@ -43,6 +43,5 @@ Depends on: M02, M08, M13. `Lp`-spaces: `X = {f ∈ Lp : HasSpectrumIn f K}`, cl
   measure is left to `volume_tac` or `set` introduces the functions; the long proofs are split.
 * Dominated convergence in `L^r` is `tendsto_eLpNorm_zero_of_dominated` of `Density.lean`; the
   reflection `θ(-·)` is Tau Ceti's `SchwartzMap.reflectTranslateCLM` at `0`.
-* `IsCompleteInterpolating.isSampling` does not need `p ≠ ∞` mathematically. The hypothesis is used
-  only through the private `eNorm_apply_le_eLpNorm_count` (`Operator.lean`), for which Mathlib has
-  `eNorm_le_eLpNorm_count` without it; the frozen statement keeps the helper in place.
+* `IsCompleteInterpolating.isSampling` and `exists_interpolationCLM` hold for `p = ∞` too: the values
+  of a sequence are bounded by its norm, Mathlib's `eNorm_le_eLpNorm_count`.

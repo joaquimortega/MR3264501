@@ -1,0 +1,309 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Stable sampling and Fourier multipliers (Matei, Meyer, Ortega-Cerdà 2014)"
+  description: >-
+    A Lean 4 / Mathlib formalization of B. Matei, Y. Meyer, J. Ortega-Cerdà, "Stable sampling and Fourier multipliers",
+    Publ. Mat. 58 (2014), 341–351 (MR3264501).
+
+    Proved here: all the numbered statements of the paper, some of them corrected, for the space of the functions of
+    L^p(R^n) with Fourier transform supported in a compact set K. Theorem 3.1: if K is a regular fundamental domain of the
+    lattice, the restriction to the lattice is an isomorphism onto l^p if and only if the indicator function of K is a
+    Fourier multiplier of L^p. Section 4: a fundamental domain in the plane for which the lattice is not a set of stable
+    sampling, for any p different from 2. Theorem 5.1 and Corollary 5.1: complete interpolating sequences and
+    multipliers; for p different from 2 there are no such sequences for nonempty smooth compact sets in dimension at
+    least 2.
+    There is no literature hypothesis: Fefferman's theorem on the ball multiplier is proved too.
+
+    Different from the paper: in Theorem 3.1, stable sampling implies the multiplier property for p at least 2, and stable
+    interpolation implies it for p at most 2; the proof of the paper has a gap in the other cases, which are open here.
+    Theorem 5.1 has the condition that the boundary of K has measure zero if p is less than 2; without a condition it is
+    false. The set of Section 4 does not satisfy the hypotheses of Theorem 3.1, and there is a direct proof.
+
+    Not formalized: general lattices, "a Lipschitz domain is regular", the discs of radius different from pi, the remark of
+    p. 347 on products of the indicator function of the ball and another function, the results of Pavlov and of Lyubarskii
+    and Seip (quoted in the paper and not used), the counterexample to Theorem 5.1 for p less than 2 (quoted from the
+    literature), and the general remarks without a precise statement.
+
+    Techniques. Test functions and the reproducing formula instead of a theory of distributions; an explicit Kakeya set;
+    the vector-valued inequality of Marcinkiewicz and Zygmund by an average over the unit ball; Meyer's lemma as an exact
+    identity on test functions; an invariant bilinear form, limit of averages along an ultrafilter.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections and
+    clarifications; a corrected version of the paper is fixed/stable_sampling_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Stable sampling and Fourier multipliers"
+    authors: ["Basarab Matei", "Yves Meyer", "Joaquim Ortega-Cerdà"]
+    id: "MR3264501"
+    type: "article"
+    location: "pp. 341–351 (whole paper)"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md.
+    author_endorsement: "participated"
+  - title: "The multiplier problem for the ball"
+    authors: ["Charles Fefferman"]
+    id: "Ann. of Math. (2) 94 (1971), 330–336"
+    type: "article"
+    location: "the main theorem"
+    relationship: "formalizes"
+    note: >-
+      Quoted in the paper. The proof here has a different Kakeya set and a different vector-valued inequality.
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: >-
+      Library of the same author, Lake dependency (v0.3.0); it brings Mathlib and Tau Ceti.
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Fourier multipliers (duality, the theorem of M. Riesz), Poisson summation, van der Corput's lemma.
+
+classification:
+  arxiv: ["math.CA", "math.FA"]
+  msc2020: ["42A45", "42B15", "42C15", "94A20"]
+
+status:
+  scope: >-
+    Proved: all the numbered statements of the paper (Theorems 3.1 and 5.1 and Corollary 5.1 corrected) and Fefferman's
+    theorem. About 10400 lines in StableSampling/ (24 files); no sorry, axiom or native_decide; no linter warning
+    with the Mathlib standard set; 28 theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "StableSampling.Paper.lemma_2_1"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_1_top"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_2"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_3"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_4"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_4_circle"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_5_a"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_5_b"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.isStableSampling_ball"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.isStableSampling_two_iff"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_6_a"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_2_6_b"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.isFundamentalDomain_of_isIsomorphism"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.isMultiplierFL_conjExponent"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.lemma_3_1"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.theorem_3_1"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.shannon"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.shannon_unique"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.shannon_two"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.shannon_top"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.shannon_one"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.fefferman"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.section_4"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.not_isRegularCompact_feffermanSet"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.isIsomorphism_of_isCompleteInterpolatingSeq"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.theorem_5_1"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.corollary_5_1"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "StableSampling.Paper.corollary_5_1_dim_one"
+      file: "StableSampling/Paper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Independent referee agents for the scaffold (rvA, rvB) and for the final version (rv2).
+        Each agent worked in its own git worktree with a memory-capped build
+        wrapper; a script checked at every merge that no reviewed statement changed (two auxiliary statements, false for
+        p = 0, were corrected during the implementation).
+      cost:
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Implementers: proofs of the reviewed scaffold from the module documents (10 agents); quality pass (5 agents).
+      cost:
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    A function of E_K^p is its continuous representative, and the support of the Fourier transform is tested with
+    compactly supported Schwartz functions. A multiplier is defined by the inequality on Schwartz functions, and in Lemma
+    3.1 the periodic functions are trigonometric polynomials. Definition 2.1 is with rectangular coordinates. Corollary 5.1
+    is for compact sets with boundary of class C^1. Sets of stable sampling are not required to be separated. The duality of
+    multipliers (p. 346) is for bounded multipliers. The corrected statements are Theorem 3.1, Theorem 5.1 and Corollary
+    5.1; NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rvA_blueprint, reviews/rvB_blueprint)"
+    - "Independent Claude Opus 5.6 referee agent (reviews/rv2_final)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation, and the final
+    statements and documents at the end. The statements are checked by lake comparator against the self-contained
+    StableSamplingChallenge.lean.
+
+alignment:
+  namespace: "StableSampling.Paper"
+  note: "Definitions: StableSampling/Paper.lean (normalization of the paper) and StableSampling/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
