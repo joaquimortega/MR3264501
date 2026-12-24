@@ -8,3 +8,9 @@ For finite `c` put `f_c = 𝓕⁻(χ·trigPoly c)`: continuous, in `L² ∩ L^�
 4. (c) ⇒ (a), `p ≤ 2`. `PW p K` is a closed subspace of `Lp` (M01.13) and `f ↦ (f(k))` is a bounded map onto `ℓ^p`; open mapping theorem (`ContinuousLinearMap.exists_preimage_norm_le`): for finite `c` there is `f ∈ PW p K`, `f(k) = c_k`, `‖f‖_p ≤ C‖c‖_p`. As `p ≤ 2`, `f - f_c ∈ PW 2 K` is zero on `ℤⁿ`, so `f = f_c` (`sampleNorm_two_eq`). Then Lemma 3.1.
    **For `p > 2` uniqueness can fail**: `PW p K` can contain functions with spectrum in `∂K` whose periodization is zero.
 5. (a) ⇔ (d): (a) ⇒ (b), (c) and Lemma 2.1. (d) ⇒ (a): by 3 if `p ≥ 2`, by 4 if `p ≤ 2`.
+
+## Implementation notes
+* (a) ⇒ (b) (`IsMultiplier.isSampling`) uses the Poisson formula for Schwartz functions (`exists_le_fourierInv`) and the density of Lemma 2.4 (`exists_schwartz_near`).
+* (a) ⇒ (c): the inequality of a periodic multiplier shows at once that the functions `𝓕⁻(χ_K · trigPoly c)` are in `L^p`, for every `p`; no case distinction at `p = 2`.
+* (b) ⇒ (a) is stated for `p ≥ 2` and (c) ⇒ (a) for `p ≤ 2` (`IsSampling.isMultiplier`, `IsInterpolating.isMultiplier`), as in 3 and 4 above; (a) ⇔ (d) is for all `1 < p < ∞`.
+* (c) ⇒ (a) uses `exists_lift`: the open mapping theorem applied to `f ↦ f|ℤⁿ` on `E_K^p` seen as a closed subspace of `Lp`.

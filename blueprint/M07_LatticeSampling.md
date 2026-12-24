@@ -16,7 +16,8 @@ Depends on: M04.
 * 1. `f ≠ 0` is proved on the Fourier side, not by a density argument: the radius of the ball is at most `1/2`, so `F(c+k) = 0` and `F(c) = 1`; hence `F(· + k) - F ≠ 0` and `𝓕⁻` is injective on `𝓢`.
 * 3. `U = ball ∩ ⋂_{k ∈ T} (K - k)ᶜ` with `T` finite (no distances of compact sets). The Poisson step uses `integral_mul_fourier_eq_tsum` (M03) with `φ = 𝓕⁻(θ(x - ·))`; the terms `j ≠ 0` are pairings of `f` with `𝓕(φ(· - j))`.
 * 4, 5. The unfolding is over the half-open cube `[0,1)ⁿ` of `E n` (`integral_eq_setIntegral_cube_sum`, finitely many translates). The torus is reached by the map `rep = toLp ∘ measurableEquivPiIoc 0`, which preserves measure (`measurePreserving_coe_measurableEquivPiIoc`); only Tau Ceti's `UnitCube` and `FourierCoeff` are used. One lemma, `integral_fourierChar_mul_of_sum_eq_one` (a function with periodization `1` has the coefficients `δ_{k0}`), serves both 5 and 8.
-* 4. `‖𝓕⁻F‖₂ = ‖F‖₂` for `F ∈ L¹ ∩ L²` is not in Mathlib in this form; `fourierInv_memLp_two` proves it with the `L²` transform read as a tempered distribution.
+* 4. `‖𝓕⁻F‖₂ = ‖F‖₂` for `F ∈ L¹ ∩ L²` (`fourierInv_memLp_two`) is Tau Ceti's Plancherel theorem (`Analysis.Fourier.LpSpace`) composed with `x ↦ -x`.
 * 6. The piece `S'` is `S ∩ ball x (1/3)` (diameter `< 1 ≤ |k|`).
 * 7. `U` is built as in 3; `𝓕φ|ℤⁿ` is in `ℓ¹ ⊆ ℓ^p`.
-* 8. No compact sets `D`: `ψ` is a finite sum of bumps supported in `interior K` whose lattice translates cover the ball of radius `n`, which contains the unit cube.
+* 8. No compact sets `D`: `ψ` is a finite sum of bumps supported in `interior K` whose lattice translates cover the ball of radius `n`, which contains the unit cube. The proof is split into `exists_contDiff_pos_translate` (the function `ψ`), `exists_contDiff_tsum_translate_eq_one` (division by the periodization) and `exists_schwartz_cardinal` (the function `θ` with `θ(j) = δ_{j0}`), followed by `isInterpolating_of_interior`.
+* The finiteness of the set of lattice translates of a bounded set which meet another one is the single lemma `exists_finset_translate`, used in 3, 4, 5, 7 and 8.

@@ -8,10 +8,16 @@ module
 public import StableSampling.Synthesis
 public import TauCeti.Analysis.Fourier.Torus.UnitCube
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+public import TauCeti.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
 # Sampling and interpolation on the lattice (Lemmas 2.5 and 2.6)
+
+Conditions on a compact set `K` for the restriction `f ↦ f|ℤⁿ` on `E_K^p` to be bounded below
+(sampling) or onto `ℓ^p` (interpolating), in terms of the overlaps and the covering properties of
+the translates `K + k`.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -26,8 +32,10 @@ variable {n : ℕ} {p : ℝ≥0∞} {K : Set (E n)}
 
 /-! ### Lattice points -/
 
+/-- The coordinates of the lattice point `k` are the integers `k i`. -/
 private theorem latticePt_apply (k : Fin n → ℤ) (i : Fin n) : latticePt k i = k i := rfl
 
+/-- A ball contains only finitely many lattice points. -/
 private theorem finite_setOf_norm_latticePt_le (M : ℝ) :
     {k : Fin n → ℤ | ‖latticePt k‖ ≤ M}.Finite := by
   refine (Set.Finite.pi fun _ : Fin n ↦ Set.finite_Icc (-⌈M⌉) ⌈M⌉).subset fun k hk i _ ↦ ?_
@@ -38,12 +46,14 @@ private theorem finite_setOf_norm_latticePt_le (M : ℝ) :
   have h' : |k i| ≤ ⌈M⌉ := by exact_mod_cast h.trans (Int.le_ceil M)
   exact abs_le.1 h'
 
+/-- A nonzero lattice point has norm at least `1`. -/
 private theorem one_le_norm_latticePt {k : Fin n → ℤ} (hk : k ≠ 0) : 1 ≤ ‖latticePt k‖ := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hk
   refine le_trans ?_ (PiLp.norm_apply_le (latticePt k) i)
   rw [latticePt_apply, Real.norm_eq_abs]
   exact_mod_cast Int.one_le_abs hi
 
+/-- The character of a lattice frequency is `1` at the lattice points. -/
 private theorem fourierChar_latticePt_inner (k m : Fin n → ℤ) :
     Real.fourierChar ⟪latticePt k, latticePt m⟫ = 1 := by
   have h : ⟪latticePt k, latticePt m⟫ = ((∑ i, m i * k i : ℤ) : ℝ) := by
@@ -60,6 +70,7 @@ private theorem fourierChar_inner_add_latticePt (k l : Fin n → ℤ) (u : E n) 
     Real.fourierChar ⟪latticePt k, u + latticePt l⟫ = Real.fourierChar ⟪latticePt k, u⟫ := by
   rw [inner_add_right, AddChar.map_add_eq_mul, fourierChar_latticePt_inner, mul_one]
 
+/-- Multiplication by a character preserves integrability. -/
 private theorem integrable_fourierChar_mul {w : E n → ℂ} (hw : Integrable w) (v : E n) :
     Integrable fun ξ ↦ (Real.fourierChar ⟪v, ξ⟫ : ℂ) * w ξ := by
   refine hw.bdd_mul (c := 1) (Continuous.aestronglyMeasurable ?_) (ae_of_all _ fun ξ ↦ ?_)
@@ -69,15 +80,17 @@ private theorem integrable_fourierChar_mul {w : E n → ℂ} (hw : Integrable w)
 /-! ### The unit cube and the torus -/
 
 /-- The half-open unit cube. -/
-private def cube (n : ℕ) : Set (E n) := {u | ∀ i, u i ∈ Ico (0 : ℝ) 1}
+private def unitCube (n : ℕ) : Set (E n) := {u | ∀ i, u i ∈ Ico (0 : ℝ) 1}
 
-private theorem measurableSet_cube : MeasurableSet (cube n) := by
-  have : cube n = ⋂ i, (fun u : E n ↦ u i) ⁻¹' Ico 0 1 := by
-    ext u; simp [cube]
+/-- The half-open unit cube is measurable. -/
+private theorem measurableSet_unitCube : MeasurableSet (unitCube n) := by
+  have : unitCube n = ⋂ i, (fun u : E n ↦ u i) ⁻¹' Ico 0 1 := by
+    ext u; simp [unitCube]
   rw [this]
   exact MeasurableSet.iInter fun i ↦ measurableSet_Ico.preimage (by fun_prop)
 
-private theorem norm_le_of_mem_cube {u : E n} (hu : u ∈ cube n) : ‖u‖ ≤ n := by
+/-- The unit cube is contained in the closed ball of radius `n`. -/
+private theorem norm_le_of_mem_unitCube {u : E n} (hu : u ∈ unitCube n) : ‖u‖ ≤ n := by
   have h1 : ‖u‖ ^ 2 ≤ n := by
     rw [EuclideanSpace.real_norm_sq_eq]
     calc ∑ i, u i ^ 2 ≤ ∑ _i : Fin n, (1 : ℝ) := by
@@ -87,29 +100,37 @@ private theorem norm_le_of_mem_cube {u : E n} (hu : u ∈ cube n) : ‖u‖ ≤ 
   have h2 : (n : ℝ) ≤ n ^ 2 := by exact_mod_cast Nat.le_self_pow two_ne_zero n
   exact le_of_sq_le_sq (h1.trans h2) (Nat.cast_nonneg n)
 
-private theorem sub_floor_mem_cube (u : E n) : u - latticePt (fun i ↦ ⌊u i⌋) ∈ cube n := by
+/-- Subtracting the integer parts of the coordinates gives a point of the unit cube. -/
+private theorem sub_floor_mem_unitCube (u : E n) : u - latticePt (fun i ↦ ⌊u i⌋) ∈ unitCube n := by
   intro i
   simp only [PiLp.sub_apply, latticePt_apply, mem_Ico]
   exact ⟨sub_nonneg.2 (Int.floor_le _), by linarith [Int.lt_floor_add_one (u i)]⟩
 
-/-- Only finitely many translates of the unit cube meet a bounded set. -/
-private theorem exists_finset_cube {S : Set (E n)} (hS : Bornology.IsBounded S) :
-    ∃ T : Finset (Fin n → ℤ), ∀ l ∉ T, ∀ u ∈ cube n, u + latticePt l ∉ S := by
+/-- The unit cube is bounded. -/
+private theorem isBounded_unitCube : Bornology.IsBounded (unitCube n) :=
+  Metric.isBounded_closedBall.subset fun _ hu ↦
+    mem_closedBall_zero_iff.2 (norm_le_of_mem_unitCube hu)
+
+/-- Only finitely many lattice translates of a bounded set `B` meet a bounded set `S`. -/
+private theorem exists_finset_translate {S B : Set (E n)} (hS : Bornology.IsBounded S)
+    (hB : Bornology.IsBounded B) :
+    ∃ T : Finset (Fin n → ℤ), ∀ l ∉ T, ∀ u ∈ B, u + latticePt l ∉ S := by
   obtain ⟨R, hR⟩ := hS.exists_norm_le
-  refine ⟨(finite_setOf_norm_latticePt_le (n := n) (R + n)).toFinset, fun l hl u hu h ↦ hl ?_⟩
+  obtain ⟨R', hR'⟩ := hB.exists_norm_le
+  refine ⟨(finite_setOf_norm_latticePt_le (n := n) (R + R')).toFinset, fun l hl u hu h ↦ hl ?_⟩
   rw [Set.Finite.mem_toFinset, mem_ofPred_eq]
   calc ‖latticePt l‖ = ‖(u + latticePt l) - u‖ := by rw [add_sub_cancel_left]
     _ ≤ ‖u + latticePt l‖ + ‖u‖ := norm_sub_le _ _
-    _ ≤ R + n := add_le_add (hR _ h) (norm_le_of_mem_cube hu)
+    _ ≤ R + R' := add_le_add (hR _ h) (hR' _ hu)
 
 /-- Unfolding the integral over the translates of the unit cube. -/
-private theorem integral_eq_setIntegral_cube_sum {X : Type*} [NormedAddCommGroup X]
+private theorem integral_eq_setIntegral_unitCube_sum {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] {g : E n → X} (hg : Integrable g) (T : Finset (Fin n → ℤ))
-    (hT : ∀ l ∉ T, ∀ u ∈ cube n, g (u + latticePt l) = 0) :
-    ∫ x, g x = ∫ u in cube n, ∑ l ∈ T, g (u + latticePt l) := by
-  set cell : (Fin n → ℤ) → Set (E n) := fun l ↦ (fun x ↦ x - latticePt l) ⁻¹' cube n with hcell
+    (hT : ∀ l ∉ T, ∀ u ∈ unitCube n, g (u + latticePt l) = 0) :
+    ∫ x, g x = ∫ u in unitCube n, ∑ l ∈ T, g (u + latticePt l) := by
+  set cell : (Fin n → ℤ) → Set (E n) := fun l ↦ (fun x ↦ x - latticePt l) ⁻¹' unitCube n with hcell
   have hmeas : ∀ l, MeasurableSet (cell l) := fun l ↦
-    measurableSet_cube.preimage (by fun_prop)
+    measurableSet_unitCube.preimage (by fun_prop)
   have hfloor : ∀ l x, x ∈ cell l → ∀ i, ⌊x i⌋ = l i := by
     intro l x hx i
     have := hx i
@@ -120,16 +141,16 @@ private theorem integral_eq_setIntegral_cube_sum {X : Type*} [NormedAddCommGroup
     refine Set.disjoint_left.2 fun x hx hx' ↦ hll' (funext fun i ↦ ?_)
     rw [← hfloor l x hx i, ← hfloor l' x hx' i]
   have hunion : ⋃ l, cell l = univ :=
-    eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨fun i ↦ ⌊x i⌋, sub_floor_mem_cube x⟩
-  have htr : ∀ l, ∫ x in cell l, g x = ∫ u in cube n, g (u + latticePt l) := by
+    eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨fun i ↦ ⌊x i⌋, sub_floor_mem_unitCube x⟩
+  have htr : ∀ l, ∫ x in cell l, g x = ∫ u in unitCube n, g (u + latticePt l) := by
     intro l
     have h := (measurePreserving_add_right (volume : Measure (E n))
       (latticePt l)).setIntegral_preimage_emb (measurableEmbedding_addRight _) g (cell l)
-    have hpre : (fun x ↦ x + latticePt l) ⁻¹' cell l = cube n := by
+    have hpre : (fun x ↦ x + latticePt l) ⁻¹' cell l = unitCube n := by
       ext u; simp [hcell]
     rw [hpre] at h
     exact h.symm
-  have hint : ∀ l, IntegrableOn (fun u ↦ g (u + latticePt l)) (cube n) := fun l ↦
+  have hint : ∀ l, IntegrableOn (fun u ↦ g (u + latticePt l)) (unitCube n) := fun l ↦
     (hg.comp_add_right (latticePt l)).integrableOn
   rw [← setIntegral_univ, ← hunion, integral_iUnion hmeas hdisj hg.integrableOn,
     integral_finsetSum T fun l _ ↦ hint l, tsum_eq_sum (s := T)]
@@ -142,16 +163,17 @@ private theorem integral_eq_setIntegral_cube_sum {X : Type*} [NormedAddCommGroup
 private def rep (z : UnitAddTorus (Fin n)) : E n :=
   WithLp.toLp 2 ((UnitAddTorus.measurableEquivPiIoc 0 z : _) : Fin n → ℝ)
 
+/-- `rep` sends the Haar measure of the torus to the Lebesgue measure of the unit cube. -/
 private theorem measurePreserving_rep :
-    MeasurePreserving (rep (n := n)) volume (volume.restrict (cube n)) := by
+    MeasurePreserving (rep (n := n)) volume (volume.restrict (unitCube n)) := by
   set Qc : Set (E n) := WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin n ↦ Icc (0 : ℝ) 1)
-  have hae : cube n =ᵐ[volume] Qc := by
+  have hae : unitCube n =ᵐ[volume] Qc := by
     have h := (PiLp.volume_preserving_ofLp (Fin n)).quasiMeasurePreserving.preimage_ae_eq
       (Measure.univ_pi_Ico_ae_eq_Icc (μ := fun _ : Fin n ↦ (volume : Measure ℝ))
         (f := fun _ ↦ 0) (g := fun _ ↦ 1))
     rw [← pi_univ_Icc] at h
-    have hc : cube n = WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin n ↦ Ico (0 : ℝ) 1) := by
-      ext u; simp only [cube, mem_ofPred_eq, mem_preimage, mem_univ_pi]
+    have hc : unitCube n = WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin n ↦ Ico (0 : ℝ) 1) := by
+      ext u; simp only [unitCube, mem_ofPred_eq, mem_preimage, mem_univ_pi]
     rw [hc]
     exact h
   have hQm : MeasurableSet Qc :=
@@ -160,14 +182,17 @@ private theorem measurePreserving_rep :
   have h1 := (PiLp.volume_preserving_toLp (Fin n)).restrict_preimage hQm
   exact h1.comp TauCeti.UnitAddTorus.measurePreserving_coe_measurableEquivPiIoc
 
+/-- The point `rep z` reduces to `z` modulo `ℤⁿ`. -/
 private theorem coe_rep (z : UnitAddTorus (Fin n)) (i : Fin n) :
     ((rep z i : ℝ) : UnitAddCircle) = z i :=
   congrFun ((UnitAddTorus.measurableEquivPiIoc (0 : Fin n → ℝ)).symm_apply_apply z) i
 
+/-- `rep` is a measurable embedding. -/
 private theorem measurableEmbedding_rep : MeasurableEmbedding (rep (n := n)) :=
   (MeasurableEquiv.toLp 2 (Fin n → ℝ)).measurableEmbedding.comp
     TauCeti.UnitAddTorus.measurableEmbedding_coe_measurableEquivPiIoc
 
+/-- The torus monomial of index `k` is the character `ξ ↦ e^{2πi⟪k, ξ⟫}` read in the unit cube. -/
 private theorem mFourier_eq_fourierChar (k : Fin n → ℤ) (z : UnitAddTorus (Fin n)) :
     UnitAddTorus.mFourier k z = (Real.fourierChar ⟪latticePt k, rep z⟫ : ℂ) := by
   have h : ⟪latticePt k, rep z⟫ = ∑ i, (k i : ℝ) * rep z i := by
@@ -185,15 +210,17 @@ private theorem mFourier_eq_fourierChar (k : Fin n → ℤ) (z : UnitAddTorus (F
   rw [Finset.mul_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
+/-- The Fourier coefficients of a function on the torus are integrals over the unit cube. -/
 private theorem mFourierCoeff_comp_rep (g : E n → ℂ) (m : Fin n → ℤ) :
     UnitAddTorus.mFourierCoeff (fun z ↦ g (rep z)) m
-      = ∫ u in cube n, (Real.fourierChar ⟪latticePt (-m), u⟫ : ℂ) * g u := by
+      = ∫ u in unitCube n, (Real.fourierChar ⟪latticePt (-m), u⟫ : ℂ) * g u := by
   rw [← (measurePreserving_rep (n := n)).integral_comp measurableEmbedding_rep]
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
   simp only [smul_eq_mul, mFourier_eq_fourierChar]
 
-private theorem setIntegral_cube_fourierChar (k : Fin n → ℤ) :
-    ∫ u in cube n, (Real.fourierChar ⟪latticePt k, u⟫ : ℂ) = if k = 0 then 1 else 0 := by
+/-- Orthogonality of the characters on the unit cube. -/
+private theorem setIntegral_unitCube_fourierChar (k : Fin n → ℤ) :
+    ∫ u in unitCube n, (Real.fourierChar ⟪latticePt k, u⟫ : ℂ) = if k = 0 then 1 else 0 := by
   have h := mFourierCoeff_comp_rep (fun _ : E n ↦ (1 : ℂ)) (-k)
   rw [neg_neg] at h
   simp only [mul_one] at h
@@ -202,13 +229,13 @@ private theorem setIntegral_cube_fourierChar (k : Fin n → ℤ) :
 
 /-- A function whose periodization is one has the Fourier coefficients of the unit cube. -/
 private theorem integral_fourierChar_mul_of_sum_eq_one {w : E n → ℂ} (hw : Integrable w)
-    (T : Finset (Fin n → ℤ)) (hT : ∀ l ∉ T, ∀ u ∈ cube n, w (u + latticePt l) = 0)
-    (hsum : ∀ᵐ u, u ∈ cube n → ∑ l ∈ T, w (u + latticePt l) = 1) (k : Fin n → ℤ) :
+    (T : Finset (Fin n → ℤ)) (hT : ∀ l ∉ T, ∀ u ∈ unitCube n, w (u + latticePt l) = 0)
+    (hsum : ∀ᵐ u, u ∈ unitCube n → ∑ l ∈ T, w (u + latticePt l) = 1) (k : Fin n → ℤ) :
     ∫ ξ, (Real.fourierChar ⟪latticePt k, ξ⟫ : ℂ) * w ξ = if k = 0 then 1 else 0 := by
-  rw [integral_eq_setIntegral_cube_sum (integrable_fourierChar_mul hw _) T
+  rw [integral_eq_setIntegral_unitCube_sum (integrable_fourierChar_mul hw _) T
       fun l hl u hu ↦ by rw [hT l hl u hu, mul_zero],
-    ← setIntegral_cube_fourierChar k]
-  refine setIntegral_congr_ae measurableSet_cube ?_
+    ← setIntegral_unitCube_fourierChar k]
+  refine setIntegral_congr_ae measurableSet_unitCube ?_
   filter_upwards [hsum] with u hu huc
   simp only [fourierChar_inner_add_latticePt]
   rw [← Finset.mul_sum, hu huc, mul_one]
@@ -229,55 +256,19 @@ private theorem ae_add_latticePt_mem_unique
 
 /-! ### Plancherel and Parseval -/
 
-private theorem continuous_fourierInv_integrable {F : E n → ℂ} (hF : Integrable F) :
-    Continuous (𝓕⁻ F) := by
-  have h : 𝓕⁻ F = fun x ↦ 𝓕 F (-x) := funext fun x ↦ Real.fourierInv_eq_fourier_neg F x
-  rw [h]
-  exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-    continuous_inner hF).comp continuous_neg
-
-/-- The inverse Fourier integral of a function of `L¹ ∩ L²` has the same `L²` norm. -/
+/-- Plancherel for the inverse Fourier integral of a function of `L¹ ∩ L²`. -/
 private theorem fourierInv_memLp_two {F : E n → ℂ} (hF : Integrable F)
     (hF2 : MemLp F 2 volume) :
     MemLp (𝓕⁻ F) 2 volume ∧ eLpNorm (𝓕⁻ F) 2 volume = eLpNorm F 2 volume := by
-  set G : Lp ℂ 2 (volume : Measure (E n)) := 𝓕⁻ (hF2.toLp F) 
-  have hae : (G : E n → ℂ) =ᵐ[volume] 𝓕⁻ F := by
-    refine ae_eq_of_integral_contDiff_smul_eq
-      ((Lp.memLp G).locallyIntegrable one_le_two)
-      (continuous_fourierInv_integrable hF).locallyIntegrable fun g hg hgc ↦ ?_
-    have hgc' : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-    have hg' : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-      Complex.ofRealCLM.contDiff.comp hg
-    set φ : 𝓢(E n, ℂ) := hgc'.toSchwartzMap hg' with hφ
-    have h1 : (𝓕⁻ (Lp.toTemperedDistribution (hF2.toLp F))) φ
-        = Lp.toTemperedDistribution G φ := by
-      rw [Lp.fourierInv_toTemperedDistribution_eq]
-    rw [TemperedDistribution.fourierInv_apply, Lp.toTemperedDistribution_apply,
-      Lp.toTemperedDistribution_apply] at h1
-    have h2 : ∫ x, g x • G x = ∫ x, φ x • G x :=
-      integral_congr_ae (ae_of_all _ fun x ↦ by simp [hφ])
-    have h3 : ∫ x, g x • (𝓕⁻ F) x = ∫ x, φ x • (𝓕⁻ F) x :=
-      integral_congr_ae (ae_of_all _ fun x ↦ by simp [hφ])
-    rw [h2, h3, ← h1]
-    have h4 : ∫ x, (𝓕⁻ φ) x • (hF2.toLp F) x = ∫ x, (𝓕⁻ (φ : E n → ℂ)) x • F x := by
-      refine integral_congr_ae ?_
-      filter_upwards [hF2.coeFn_toLp] with x hx
-      rw [hx, SchwartzMap.fourierInv_coe]
-    rw [h4]
-    have h5 := VectorFourier.integral_fourierIntegral_smul_eq_flip (μ := volume) (ν := volume)
-      (L := -innerₗ (E n)) (f := (φ : E n → ℂ)) (g := F) Real.continuous_fourierChar
-      (by exact continuous_inner.neg) φ.integrable hF
-    have hflip : (-innerₗ (E n)).flip = -innerₗ (E n) := by
-      ext x y
-      simp [real_inner_comm]
-    rw [hflip] at h5
-    exact h5
-  refine ⟨(Lp.memLp G).ae_eq hae, ?_⟩
-  rw [← eLpNorm_congr_ae hae, ← Lp.eNorm_def, ← eLpNorm_congr_ae hF2.coeFn_toLp,
-    ← Lp.eNorm_def]
-  have hn : ‖G‖ = ‖hF2.toLp F‖ := (Lp.fourierTransformₗᵢ (E n) ℂ).symm.norm_map _
-  rw [← ofReal_norm, ← ofReal_norm, hn]
+  have h : 𝓕⁻ F = 𝓕 F ∘ Neg.neg := funext (Real.fourierInv_eq_fourier_neg F)
+  have hn := Measure.measurePreserving_neg (volume : Measure (E n))
+  have h2 := hF.memLp_fourier_two hF2
+  rw [h]
+  exact ⟨h2.comp_measurePreserving hn,
+    (eLpNorm_comp_measurePreserving h2.aestronglyMeasurable hn).trans (hF.eLpNorm_fourier_two_eq
+      hF2)⟩
 
+/-- The value of `𝓕⁻ F` at a lattice point as an integral against a lattice character. -/
 private theorem fourierInv_latticePt (F : E n → ℂ) (k : Fin n → ℤ) :
     𝓕⁻ F (latticePt k) = ∫ ξ, (Real.fourierChar ⟪latticePt k, ξ⟫ : ℂ) * F ξ := by
   rw [Real.fourierInv_eq]
@@ -298,11 +289,11 @@ private theorem hasSum_sq_norm_fourierInv_latticePt (hK : IsCompact K)
     (hov : ∀ k : Fin n → ℤ, k ≠ 0 → volume {x | x ∈ K ∧ x - latticePt k ∈ K} = 0)
     {F : E n → ℂ} (hF : Integrable F) (hF2 : MemLp F 2 volume) (hFK : ∀ ξ ∉ K, F ξ = 0) :
     HasSum (fun k : Fin n → ℤ ↦ ‖𝓕⁻ F (latticePt k)‖ ^ 2) (∫ ξ, ‖F ξ‖ ^ 2) := by
-  obtain ⟨T, hT⟩ := exists_finset_cube (n := n) hK.isBounded
-  have hT0 : ∀ l ∉ T, ∀ u ∈ cube n, F (u + latticePt l) = 0 := fun l hl u hu ↦
+  obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hK.isBounded isBounded_unitCube
+  have hT0 : ∀ l ∉ T, ∀ u ∈ unitCube n, F (u + latticePt l) = 0 := fun l hl u hu ↦
     hFK _ (hT l hl u hu)
   set P : E n → ℂ := fun u ↦ ∑ l ∈ T, F (u + latticePt l) with hP
-  have hPmem : MemLp P 2 (volume.restrict (cube n)) :=
+  have hPmem : MemLp P 2 (volume.restrict (unitCube n)) :=
     (memLp_finsetSum T fun l _ ↦ hF2.comp_measurePreserving
       (measurePreserving_add_right volume (latticePt l))).restrict _
   have hGmem : MemLp (fun z ↦ P (rep z)) 2 volume :=
@@ -311,16 +302,16 @@ private theorem hasSum_sq_norm_fourierInv_latticePt (hK : IsCompact K)
       = 𝓕⁻ F (latticePt (-m)) := by
     intro m
     rw [mFourierCoeff_comp_rep, fourierInv_latticePt,
-      integral_eq_setIntegral_cube_sum (integrable_fourierChar_mul hF _) T
+      integral_eq_setIntegral_unitCube_sum (integrable_fourierChar_mul hF _) T
         fun l hl u hu ↦ by rw [hT0 l hl u hu, mul_zero]]
-    refine setIntegral_congr_fun measurableSet_cube fun u _ ↦ ?_
+    refine setIntegral_congr_fun measurableSet_unitCube fun u _ ↦ ?_
     simp only [fourierChar_inner_add_latticePt, hP, Finset.mul_sum]
   have hnorm : ∫ z, ‖P (rep z)‖ ^ 2 = ∫ ξ, ‖F ξ‖ ^ 2 := by
     have hFsq : Integrable fun ξ ↦ ‖F ξ‖ ^ 2 := hF2.integrable_norm_pow two_ne_zero
     rw [(measurePreserving_rep (n := n)).integral_comp measurableEmbedding_rep
         (fun u ↦ ‖P u‖ ^ 2),
-      integral_eq_setIntegral_cube_sum hFsq T fun l hl u hu ↦ by simp [hT0 l hl u hu]]
-    refine setIntegral_congr_ae measurableSet_cube ?_
+      integral_eq_setIntegral_unitCube_sum hFsq T fun l hl u hu ↦ by simp [hT0 l hl u hu]]
+    refine setIntegral_congr_ae measurableSet_unitCube ?_
     filter_upwards [ae_add_latticePt_mem_unique hov] with u hu _
     have hmem : ∀ l, F (u + latticePt l) ≠ 0 → u + latticePt l ∈ K := fun l h ↦
       not_not.1 fun h' ↦ h (hFK _ h')
@@ -345,6 +336,8 @@ private theorem hasSum_sq_norm_fourierInv_latticePt (hK : IsCompact K)
   simp only [hcoeff] at h
   exact (Equiv.neg (Fin n → ℤ)).hasSum_iff.1 h
 
+/-- If `K` hardly overlaps its translates and `F ∈ L¹ ∩ L²` vanishes off `K`, then the `ℓ²` norm of
+the samples of `𝓕⁻ F` on `ℤⁿ` is the `L²` norm of `𝓕⁻ F`. -/
 private theorem sampleNorm_two_fourierInv (hK : IsCompact K)
     (hov : ∀ k : Fin n → ℤ, k ≠ 0 → volume {x | x ∈ K ∧ x - latticePt k ∈ K} = 0)
     {F : E n → ℂ} (hF : Integrable F) (hF2 : MemLp F 2 volume) (hFK : ∀ ξ ∉ K, F ξ = 0) :
@@ -367,27 +360,17 @@ private theorem sampleNorm_two_fourierInv (hK : IsCompact K)
 
 /-! ### Translates of Schwartz functions -/
 
-/-- A translation of `φ` modulates `𝓕 φ`. -/
-private theorem fourier_compSubConstCLM_latticePt (φ : 𝓢(E n, ℂ)) (j : Fin n → ℤ) (y : E n) :
-    𝓕 (φ.compSubConstCLM ℂ (latticePt j) : E n → ℂ) y
-      = 𝓕 (φ : E n → ℂ) y * Real.fourierChar (-⟪y, latticePt j⟫) := by
-  rw [Real.fourier_eq, Real.fourier_eq,
-    ← integral_add_right_eq_self
-      (fun v ↦ Real.fourierChar (-⟪v, y⟫) • φ.compSubConstCLM ℂ (latticePt j) v)
-      (latticePt j), ← integral_mul_const]
-  refine integral_congr_ae (ae_of_all _ fun v ↦ ?_)
-  simp only [SchwartzMap.compSubConstCLM_apply, add_sub_cancel_right, Circle.smul_def,
-    smul_eq_mul]
-  rw [inner_add_left, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul,
-    real_inner_comm y (latticePt j)]
-  ring
-
 /-- The pairing of `𝓕 f` with a translate of `φ` off the spectrum vanishes. -/
 private theorem integral_mul_fourier_fourierChar_eq_zero (hp : 1 ≤ p) {f : E n → ℂ}
     (hf : f ∈ PW p K) (φ : 𝓢(E n, ℂ)) (j : Fin n → ℤ)
     (h : ∀ ξ, ξ - latticePt j ∈ tsupport φ → ξ ∉ K) :
     ∫ y, f y * (𝓕 (φ : E n → ℂ) y * Real.fourierChar (-⟪y, latticePt j⟫)) = 0 := by
-  simp only [← fourier_compSubConstCLM_latticePt]
+  have hmod : ∀ y, 𝓕 (φ : E n → ℂ) y * Real.fourierChar (-⟪y, latticePt j⟫)
+      = 𝓕 (φ.compSubConstCLM ℂ (latticePt j) : E n → ℂ) y := fun y ↦ by
+    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourier_coe,
+      SchwartzMap.fourier_compSubConstCLM_apply, Circle.smul_def, smul_eq_mul,
+      real_inner_comm, mul_comm]
+  simp only [hmod]
   have hsupp : tsupport (φ.compSubConstCLM ℂ (latticePt j))
       ⊆ (fun ξ ↦ ξ - latticePt j) ⁻¹' tsupport φ := by
     refine closure_minimal (fun ξ hξ ↦ ?_)
@@ -463,7 +446,8 @@ theorem exists_aliasing (hp : p ≠ 0) {k : Fin n → ℤ} (hk : k ≠ 0)
     rw [integral_sub (integrable_fourierChar_mul (hFi.comp_add_right _) _)
       (integrable_fourierChar_mul hFi _), integral_fourierChar_mul_add_latticePt, sub_self]
 
-/-- **Lemma 2.5 (a)**. -/
+/-- **Lemma 2.5 (a)**: if `∂K` is a null set and `ℤⁿ` is sampling for `E_K^p`, then `K` and `K + k`
+overlap in a null set for every `k ≠ 0`. -/
 theorem volume_inter_eq_zero_of_isSampling (hp : 1 ≤ p) (hK : IsCompact K)
     (hb : volume (frontier K) = 0) (h : IsSampling p K (lattice n)) {k : Fin n → ℤ} (hk : k ≠ 0) :
     volume {x | x ∈ K ∧ x - latticePt k ∈ K} = 0 := by
@@ -496,32 +480,26 @@ theorem volume_inter_eq_zero_of_isSampling (hp : 1 ≤ p) (hK : IsCompact K)
     eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne'] at h0
   exact hf0 ((hf.1.ae_eq_iff_eq volume continuous_const).1 h0)
 
-/-- **Lemma 2.5 (b)**. -/
+/-- **Lemma 2.5 (b)**: if `K` is disjoint from its translates `K + k`, `k ≠ 0`, then `ℤⁿ` is
+sampling for `E_K^p`. -/
 theorem isSampling_of_disjoint (hp : 1 ≤ p) (hK : IsCompact K)
     (h : ∀ k : Fin n → ℤ, k ≠ 0 → ∀ x ∈ K, x - latticePt k ∉ K) :
     IsSampling p K (lattice n) := by
-  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-  set T := (finite_setOf_norm_latticePt_le (n := n) (2 * |R| + 1)).toFinset with hT
-  set U : Set (E n) := Metric.ball 0 (|R| + 1) ∩
-    ⋂ k ∈ T.erase 0, ((fun x ↦ x + latticePt k) ⁻¹' K)ᶜ
+  obtain ⟨R, hKR⟩ := hK.isBounded.subset_ball 0
+  obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hK.isBounded
+    (Metric.isBounded_ball (x := 0) (r := R))
+  set U : Set (E n) := Metric.ball 0 R ∩ ⋂ k ∈ T.erase 0, ((fun x ↦ x + latticePt k) ⁻¹' K)ᶜ
   have hUo : IsOpen U :=
     Metric.isOpen_ball.inter (isOpen_biInter_finset fun k _ ↦
       (hK.isClosed.preimage
         (by fun_prop : Continuous fun x : E n ↦ x + latticePt k)).isOpen_compl)
-  have hRK : ∀ x ∈ K, ‖x‖ ≤ |R| := fun x hx ↦ (hR x hx).trans (le_abs_self R)
   have hUK : ∀ k : Fin n → ℤ, k ≠ 0 → ∀ x ∈ U, x + latticePt k ∉ K := by
-    intro k hk x hx hxk
+    intro k hk x hx
     by_cases hkT : k ∈ T
-    · exact mem_iInter₂.1 hx.2 k (Finset.mem_erase.2 ⟨hk, hkT⟩) hxk
-    · refine hkT ?_
-      rw [hT, Set.Finite.mem_toFinset, mem_ofPred_eq]
-      have h1 := mem_ball_zero_iff.1 hx.1
-      calc ‖latticePt k‖ = ‖(x + latticePt k) - x‖ := by rw [add_sub_cancel_left]
-        _ ≤ ‖x + latticePt k‖ + ‖x‖ := norm_sub_le _ _
-        _ ≤ 2 * |R| + 1 := by linarith [hRK _ hxk]
+    · exact mem_iInter₂.1 hx.2 k (Finset.mem_erase.2 ⟨hk, hkT⟩)
+    · exact hT k hkT x hx.1
   have hKU : K ⊆ U := by
-    refine fun x hx ↦ ⟨mem_ball_zero_iff.2 ((hRK x hx).trans_lt (lt_add_one _)), ?_⟩
-    refine mem_iInter₂.2 fun k hk hxk ↦ ?_
+    refine fun x hx ↦ ⟨hKR hx, mem_iInter₂.2 fun k hk hxk ↦ ?_⟩
     refine h (-k) (neg_ne_zero.2 (Finset.mem_erase.1 hk).1) x hx ?_
     rwa [latticePt_neg, sub_neg_eq_add]
   obtain ⟨θ, -, hθU, hθ1⟩ := exists_reproducing hK hUo hKU
@@ -573,7 +551,8 @@ theorem isSampling_of_disjoint (hp : 1 ≤ p) (hK : IsCompact K)
   calc eLpNorm f p volume = eLpNorm (synth θ a) p volume := by rw [← hsynth]
     _ ≤ C * eLpNorm a p Measure.count := hC a hamem
 
-/-- For `p = 2` stable sampling is equivalent to (2.6), for every compact set. -/
+/-- For every compact `K`, `ℤⁿ` is sampling for `E_K^2` if and only if `K` and `K + k` overlap in a
+null set for every `k ≠ 0` (condition (2.6)). -/
 theorem isSampling_two_iff (hK : IsCompact K) :
     IsSampling 2 K (lattice n) ↔
       ∀ k : Fin n → ℤ, k ≠ 0 → volume {x | x ∈ K ∧ x - latticePt k ∈ K} = 0 := by
@@ -605,7 +584,7 @@ theorem isSampling_two_iff (hK : IsCompact K) :
     have h2 : ξ + latticePt k ∉ S' := fun h ↦ hξ (by simpa using h.1.2)
     simp [hF, hG, h1, h2]
   have hPW : 𝓕⁻ F ∈ PW 2 K :=
-    ⟨continuous_fourierInv_integrable hFi, (fourierInv_memLp_two hFi hF2).1,
+    ⟨hFi.continuous_fourierInv, (fourierInv_memLp_two hFi hF2).1,
       hasSpectrumIn_fourierInv hFi (ae_of_all _ hFK)⟩
   have hsample : sampleNorm 2 (lattice n) (𝓕⁻ F) = 0 := by
     have : (fun y : lattice n ↦ 𝓕⁻ F y) = 0 := by
@@ -631,24 +610,25 @@ theorem isSampling_two_iff (hK : IsCompact K) :
     linarith [one_le_norm_latticePt hk]
   simp [hF, hG, hξ, h2]
 
-/-- For `p = 2` and a fundamental domain the restriction is an isometry. -/
+/-- If `K` is a compact fundamental domain, then `‖f|ℤⁿ‖_2 = ‖f‖_2` for every `f ∈ E_K^2`. -/
 theorem sampleNorm_two_eq (hK : IsCompact K) (hf : IsFundDomain K) {f : E n → ℂ}
     (h : f ∈ PW 2 K) : sampleNorm 2 (lattice n) f = eLpNorm f 2 volume := by
   obtain ⟨F, hF2, hF, hFK, rfl⟩ := exists_eq_fourierInv_of_mem_PW one_le_two le_rfl hK h
   exact sampleNorm_two_fourierInv hK hf.2 hF hF2 hFK
 
-/-- The integral of a periodic function over a fundamental domain does not depend on the domain. -/
+/-- The integrals of the characters of `ℤⁿ` over a compact fundamental domain are those over the
+unit cube: `1` for the trivial character and `0` for the others. -/
 theorem setIntegral_fourierChar_of_isFundDomain (hK : IsCompact K) (hf : IsFundDomain K)
     (k : Fin n → ℤ) :
     ∫ ξ in K, (Real.fourierChar ⟪latticePt k, ξ⟫ : ℂ) = if k = 0 then 1 else 0 := by
-  obtain ⟨T, hT⟩ := exists_finset_cube (n := n) hK.isBounded
+  obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hK.isBounded isBounded_unitCube
   have hKm := hK.isClosed.measurableSet
   set w : E n → ℂ := K.indicator 1 with hw
   have hwi : Integrable w :=
     (integrable_indicator_iff hKm).2 (integrableOn_const hK.measure_lt_top.ne)
-  have hT0 : ∀ l ∉ T, ∀ u ∈ cube n, w (u + latticePt l) = 0 := fun l hl u hu ↦
+  have hT0 : ∀ l ∉ T, ∀ u ∈ unitCube n, w (u + latticePt l) = 0 := fun l hl u hu ↦
     indicator_of_notMem (hT l hl u hu) _
-  have hsum : ∀ᵐ u : E n, u ∈ cube n → ∑ l ∈ T, w (u + latticePt l) = 1 := by
+  have hsum : ∀ᵐ u : E n, u ∈ unitCube n → ∑ l ∈ T, w (u + latticePt l) = 1 := by
     filter_upwards [hf.1, ae_add_latticePt_mem_unique hf.2] with u hex huniq huc
     obtain ⟨m, hm⟩ := hex
     have hm' : u + latticePt (-m) ∈ K := by rwa [latticePt_neg, ← sub_eq_add_neg]
@@ -659,33 +639,28 @@ theorem setIntegral_fourierChar_of_isFundDomain (hK : IsCompact K) (hf : IsFundD
   refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
   by_cases h : ξ ∈ K <;> simp [hw, h]
 
-/-- **Lemma 2.6 (a)**, for every compact set. -/
+/-- **Lemma 2.6 (a)**, for every compact set: if `ℤⁿ` is interpolating for `E_K^p`, the translates
+`K + k` cover the space. -/
 theorem exists_sub_mem_of_isInterpolating (hp : 1 ≤ p) (hK : IsCompact K)
     (h : IsInterpolating p K (lattice n)) (x : E n) : ∃ k : Fin n → ℤ, x - latticePt k ∈ K := by
   by_contra hx
   push Not at hx
-  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-  set T := (finite_setOf_norm_latticePt_le (n := n) (‖x‖ + 1 + R)).toFinset with hT
-  set V : Set (E n) := Metric.ball x 1 ∩
-    ⋂ k ∈ T, ((fun y ↦ y - latticePt k) ⁻¹' K)ᶜ
+  obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hK.isBounded
+    (Metric.isBounded_ball (x := x) (r := 1))
+  set V : Set (E n) := Metric.ball x 1 ∩ ⋂ k ∈ T, ((fun y ↦ y + latticePt k) ⁻¹' K)ᶜ
   have hVo : IsOpen V :=
     Metric.isOpen_ball.inter (isOpen_biInter_finset fun k _ ↦
-      (hK.isClosed.preimage (continuous_sub_right (latticePt k))).isOpen_compl)
-  have hxV : x ∈ V :=
-    ⟨Metric.mem_ball_self one_pos, mem_iInter₂.2 fun k _ ↦ hx k⟩
+      (hK.isClosed.preimage
+        (by fun_prop : Continuous fun y : E n ↦ y + latticePt k)).isOpen_compl)
+  have hxV : x ∈ V := by
+    refine ⟨Metric.mem_ball_self one_pos, mem_iInter₂.2 fun k _ hk ↦ hx (-k) ?_⟩
+    rwa [latticePt_neg, sub_neg_eq_add]
   have hVK : ∀ k : Fin n → ℤ, ∀ y ∈ V, y - latticePt k ∉ K := by
-    intro k y hy hyk
-    by_cases hkT : k ∈ T
-    · exact mem_iInter₂.1 hy.2 k hkT hyk
-    · refine hkT ?_
-      rw [hT, Set.Finite.mem_toFinset, mem_ofPred_eq]
-      have h1 := Metric.mem_ball.1 hy.1
-      have h2 : ‖y‖ ≤ ‖x‖ + 1 := by
-        rw [dist_eq_norm] at h1
-        linarith [norm_le_norm_add_norm_sub' y x]
-      calc ‖latticePt k‖ = ‖y - (y - latticePt k)‖ := by rw [sub_sub_cancel]
-        _ ≤ ‖y‖ + ‖y - latticePt k‖ := norm_sub_le _ _
-        _ ≤ ‖x‖ + 1 + R := add_le_add h2 (hR _ hyk)
+    intro k y hy
+    rw [sub_eq_add_neg, ← latticePt_neg]
+    by_cases hkT : -k ∈ T
+    · exact mem_iInter₂.1 hy.2 _ hkT
+    · exact hT _ hkT y hy.1
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hVo x hxV
   let b : ContDiffBump x := ⟨r / 4, r / 2, by positivity, by linarith⟩
   have hbc : HasCompactSupport fun y ↦ (b y : ℂ) :=
@@ -748,10 +723,14 @@ theorem exists_sub_mem_of_isInterpolating (hp : 1 ≤ p) (hK : IsCompact K)
     b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)] at h1
   exact not_le.2 one_pos h1
 
-/-- **Lemma 2.6 (b)**. -/
-theorem isInterpolating_of_interior (hp : 1 ≤ p)
+/-- First part of the proof of Lemma 2.6 (b): if the translates of `interior K` cover the space,
+there is a smooth `ψ ≥ 0`, supported in a compact subset of `interior K`, such that every point has
+a lattice translate where `ψ` is positive. -/
+private theorem exists_contDiff_pos_translate
     (h : ∀ x : E n, ∃ k : Fin n → ℤ, x - latticePt k ∈ interior K) :
-    IsInterpolating p K (lattice n) := by
+    ∃ (ψ : E n → ℝ) (L : Set (E n)), ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ ∧ (∀ y, 0 ≤ ψ y) ∧
+      IsCompact L ∧ L ⊆ interior K ∧ (∀ y ∉ L, ψ y = 0) ∧
+      ∀ u, ∃ m : Fin n → ℤ, 0 < ψ (u + latticePt m) := by
   choose kx hkx using h
   have hrx : ∀ x, ∃ r > 0, Metric.ball (x - latticePt (kx x)) r ⊆ interior K := fun x ↦
     Metric.isOpen_iff.1 isOpen_interior _ (hkx x)
@@ -778,7 +757,7 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
     intro u
     set m : Fin n → ℤ := fun i ↦ ⌊u i⌋
     have hmQ : u - latticePt m ∈ Metric.closedBall (0 : E n) n :=
-      mem_closedBall_zero_iff.2 (norm_le_of_mem_cube (sub_floor_mem_cube u))
+      mem_closedBall_zero_iff.2 (norm_le_of_mem_unitCube (sub_floor_mem_unitCube u))
     obtain ⟨x, hx, hux⟩ := mem_iUnion₂.1 (ht hmQ)
     refine ⟨-m - kx x, one_pos.trans_le ?_⟩
     have h1 : b x (u + latticePt (-m - kx x)) = 1 := by
@@ -790,21 +769,21 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
     rw [← h1]
     exact Finset.single_le_sum (f := fun x' ↦ b x' (u + latticePt (-m - kx x)))
       (fun x' _ ↦ (b x').nonneg) hx
-  -- the periodization of `ψ`
+  exact ⟨ψ, L, hψs, hψ0, hLc, hLK, hψL, hψpos⟩
+
+/-- Division by the periodization: `ψ` as above gives a smooth function which vanishes off the same
+compact set and whose lattice translates add up to one. -/
+private theorem exists_contDiff_tsum_translate_eq_one {ψ : E n → ℝ} {L : Set (E n)}
+    (hψs : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ) (hψ0 : ∀ y, 0 ≤ ψ y) (hLc : IsCompact L)
+    (hψL : ∀ y ∉ L, ψ y = 0) (hψpos : ∀ u, ∃ m : Fin n → ℤ, 0 < ψ (u + latticePt m)) :
+    ∃ w : E n → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) w ∧ (∀ y ∉ L, w y = 0) ∧
+      ∀ u, ∑' m : Fin n → ℤ, w (u + latticePt m) = 1 := by
   have hloc : ∀ u₀ : E n, ∃ T : Finset (Fin n → ℤ), ∀ u ∈ Metric.ball u₀ 1, ∀ m ∉ T,
       ψ (u + latticePt m) = 0 := by
     intro u₀
-    obtain ⟨R, hR⟩ := hLc.isBounded.exists_norm_le
-    refine ⟨(finite_setOf_norm_latticePt_le (n := n) (R + (‖u₀‖ + 1))).toFinset,
-      fun u hu m hm ↦ hψL _ fun h ↦ hm ?_⟩
-    rw [Set.Finite.mem_toFinset, mem_ofPred_eq]
-    have h1 : ‖u‖ ≤ ‖u₀‖ + 1 := by
-      have := Metric.mem_ball.1 hu
-      rw [dist_eq_norm] at this
-      linarith [norm_le_norm_add_norm_sub' u u₀]
-    calc ‖latticePt m‖ = ‖(u + latticePt m) - u‖ := by rw [add_sub_cancel_left]
-      _ ≤ ‖u + latticePt m‖ + ‖u‖ := norm_sub_le _ _
-      _ ≤ R + (‖u₀‖ + 1) := add_le_add (hR _ h) h1
+    obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hLc.isBounded
+      (Metric.isBounded_ball (x := u₀) (r := 1))
+    exact ⟨T, fun u hu m hm ↦ hψL _ (hT m hm u hu)⟩
   set P : E n → ℝ := fun u ↦ ∑' m : Fin n → ℤ, ψ (u + latticePt m) with hP
   have hPsum : ∀ u, Summable fun m : Fin n → ℤ ↦ ψ (u + latticePt m) := by
     intro u
@@ -827,10 +806,24 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
     intro u l
     simp only [hP, add_assoc, ← latticePt_add]
     exact (Equiv.addLeft l).tsum_eq fun m ↦ ψ (u + latticePt m)
-  set w : E n → ℂ := fun u ↦ ((ψ u / P u : ℝ) : ℂ) with hw
-  have hws : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) w :=
-    Complex.ofRealCLM.contDiff.comp (hψs.div hPs fun u ↦ (hPpos u).ne')
-  have hwL : ∀ y ∉ L, w y = 0 := fun y hy ↦ by simp [hw, hψL y hy]
+  refine ⟨fun u ↦ ψ u / P u, hψs.div hPs fun u ↦ (hPpos u).ne',
+    fun y hy ↦ by simp [hψL y hy], fun u ↦ ?_⟩
+  simp only [hPper, tsum_div_const]
+  exact div_self (hPpos u).ne'
+
+/-- The cardinal function of the lattice: if the translates of `interior K` cover the space, there
+is a Schwartz function with spectrum in `K` which is `1` at `0` and `0` at the other points of
+`ℤⁿ`. -/
+private theorem exists_schwartz_cardinal
+    (h : ∀ x : E n, ∃ k : Fin n → ℤ, x - latticePt k ∈ interior K) :
+    ∃ θ : 𝓢(E n, ℂ), tsupport (𝓕 (θ : E n → ℂ)) ⊆ K ∧
+      ∀ j : Fin n → ℤ, θ (latticePt j) = if j = 0 then 1 else 0 := by
+  obtain ⟨ψ, L, hψs, hψ0, hLc, hLK, hψL, hψpos⟩ := exists_contDiff_pos_translate h
+  obtain ⟨v, hvs, hvL, hv1⟩ :=
+    exists_contDiff_tsum_translate_eq_one hψs hψ0 hLc hψL hψpos
+  set w : E n → ℂ := fun u ↦ (v u : ℂ) with hw
+  have hws : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) w := Complex.ofRealCLM.contDiff.comp hvs
+  have hwL : ∀ y ∉ L, w y = 0 := fun y hy ↦ by simp [hw, hvL y hy]
   have hwc : HasCompactSupport w := HasCompactSupport.intro hLc hwL
   have hwK : tsupport w ⊆ K :=
     (closure_minimal (show Function.support w ⊆ L from
@@ -841,7 +834,7 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
   have hFθ : 𝓕 (θ : E n → ℂ) = w := by
     rw [← SchwartzMap.fourier_coe, hθ, FourierTransform.fourier_fourierInv_eq]
     rfl
-  obtain ⟨T, hT⟩ := exists_finset_cube (n := n) hLc.isBounded
+  obtain ⟨T, hT⟩ := exists_finset_translate (n := n) hLc.isBounded isBounded_unitCube
   have hθj : ∀ j : Fin n → ℤ, θ (latticePt j) = if j = 0 then 1 else 0 := by
     intro j
     have hwi : Integrable w := φ.integrable
@@ -851,12 +844,20 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
     rw [h1, fourierInv_latticePt]
     refine integral_fourierChar_mul_of_sum_eq_one hwi T
       (fun l hl u hu ↦ hwL _ (hT l hl u hu)) (ae_of_all _ fun u hu ↦ ?_) j
-    have h2 : ∑ l ∈ T, ψ (u + latticePt l) = P u :=
-      (tsum_eq_sum fun l hl ↦ hψL _ (hT l hl u hu)).symm
-    simp only [hw, hPper]
-    rw [← Complex.ofReal_sum, ← Finset.sum_div, h2, div_self (hPpos u).ne', Complex.ofReal_one]
+    have h2 : ∑ l ∈ T, v (u + latticePt l) = 1 :=
+      (tsum_eq_sum fun l hl ↦ hvL _ (hT l hl u hu)).symm.trans (hv1 u)
+    simp only [hw]
+    rw [← Complex.ofReal_sum, h2, Complex.ofReal_one]
+  exact ⟨θ, by rw [hFθ]; exact hwK, hθj⟩
+
+/-- **Lemma 2.6 (b)**: if the translates `interior K + k`, `k ∈ ℤⁿ`, cover the space, then `ℤⁿ` is
+interpolating for `E_K^p`. -/
+theorem isInterpolating_of_interior (hp : 1 ≤ p)
+    (h : ∀ x : E n, ∃ k : Fin n → ℤ, x - latticePt k ∈ interior K) :
+    IsInterpolating p K (lattice n) := by
+  obtain ⟨θ, hθK, hθj⟩ := exists_schwartz_cardinal h
   refine isInterpolating_lattice_iff.2 fun a ha ↦
-    ⟨synth θ a, synth_mem_PW hp θ (by rw [hFθ]; exact hwK) ha, fun j ↦ ?_⟩
+    ⟨synth θ a, synth_mem_PW hp θ hθK ha, fun j ↦ ?_⟩
   rw [synth, tsum_eq_single j]
   · rw [sub_self, ← latticePt_zero, hθj]
     simp
@@ -865,8 +866,8 @@ theorem isInterpolating_of_interior (hp : 1 ≤ p)
 
 /-- If `S^p` is an isomorphism, `K` is a fundamental domain (p. 346). -/
 theorem isFundDomain_of_isRestrictionIso (hp : 1 ≤ p) (hK : IsCompact K)
-    (hb : volume (frontier K) = 0) (h : IsRestrictionIso p K (lattice n)) : IsFundDomain K := by
-  exact ⟨ae_of_all _ fun x ↦ exists_sub_mem_of_isInterpolating hp hK h.2.2 x,
-    fun k hk ↦ volume_inter_eq_zero_of_isSampling hp hK hb h.2.1 hk⟩
+    (hb : volume (frontier K) = 0) (h : IsRestrictionIso p K (lattice n)) : IsFundDomain K :=
+  ⟨ae_of_all _ fun x ↦ exists_sub_mem_of_isInterpolating hp hK h.2.2 x,
+    fun _ hk ↦ volume_inter_eq_zero_of_isSampling hp hK hb h.2.1 hk⟩
 
 end StableSampling

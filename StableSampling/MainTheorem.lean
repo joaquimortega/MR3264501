@@ -13,8 +13,10 @@ public import TauCeti.Analysis.Fourier.LpSpace
 /-!
 # Sampling on the lattice and multipliers (Theorem 3.1)
 
-The proof in the paper of (b) ⇒ (a) is complete for `p ≥ 2` and that of (c) ⇒ (a) for `p ≤ 2`;
-(a) ⇔ (d) holds for all `p`. See `NOTEBOOK.md`.
+For a compact fundamental domain `K` of `ℤⁿ`, the following are compared: (a) `χ_K` is an
+`L^p` multiplier; (b) `ℤⁿ` is sampling for `E_K^p`; (c) `ℤⁿ` is interpolating; (d) the restriction
+to `ℤⁿ` is an isomorphism onto `ℓ^p`. Here (a) ⇒ (b), (a) ⇒ (c) and (a) ⇔ (d) are proved for
+`1 < p < ∞`, (b) ⇒ (a) for `p ≥ 2` and (c) ⇒ (a) for `p ≤ 2`.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -28,22 +30,27 @@ variable {n : ℕ} {p : ℝ≥0∞} {K : Set (E n)}
 
 /-! ### The function `f_c = 𝓕⁻(χ_K · trigPoly c)` -/
 
+/-- Multiplication by `χ_K` is restriction to `K`. -/
 private theorem chi_mul_eq_indicator (K : Set (E n)) (g : E n → ℂ) :
     (fun ξ ↦ chi K ξ * g ξ) = K.indicator g := by
   funext ξ
   by_cases h : ξ ∈ K <;> simp [chi, h]
 
+/-- `χ_K` is a.e. strongly measurable. -/
 private theorem aestronglyMeasurable_chi (hK : IsCompact K) :
     AEStronglyMeasurable (chi K) volume :=
   aestronglyMeasurable_const.indicator hK.measurableSet
 
+/-- `χ_K` is bounded by `1`. -/
 private theorem norm_chi_le (K : Set (E n)) : ∀ᵐ ξ, ‖chi K ξ‖ ≤ 1 :=
   Eventually.of_forall fun ξ ↦ by
     by_cases h : ξ ∈ K <;> simp [chi, h]
 
+/-- `χ_K` has compact support when `K` is compact. -/
 private theorem hasCompactSupport_chi (hK : IsCompact K) : HasCompactSupport (chi K) :=
   HasCompactSupport.intro hK fun _ hx ↦ indicator_of_notMem hx _
 
+/-- For `χ_K`, being a multiplier and being a periodic multiplier are equivalent. -/
 private theorem multiplier_iff (hp : 1 ≤ p) (hK : IsCompact K) :
     IsMultiplier p (chi K) ↔ IsPeriodicMultiplier p (chi K) :=
   isMultiplier_iff_isPeriodicMultiplier hp (aestronglyMeasurable_chi hK) (norm_chi_le K)
@@ -53,19 +60,23 @@ private theorem multiplier_iff (hp : 1 ≤ p) (hK : IsCompact K) :
 private def fc (K : Set (E n)) (c : (Fin n → ℤ) →₀ ℂ) : E n → ℂ :=
   𝓕⁻ fun ξ ↦ chi K ξ * trigPoly c ξ
 
+/-- The character `ξ ↦ e^{-2πi⟪v, ξ⟫}` is continuous. -/
 private theorem continuous_fourierChar_inner (v : E n) :
     Continuous fun ξ : E n ↦ (Real.fourierChar (-⟪v, ξ⟫) : ℂ) :=
   continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
     (continuous_const.inner continuous_id).neg)
 
+/-- A trigonometric polynomial is continuous. -/
 private theorem continuous_trigPoly (c : (Fin n → ℤ) →₀ ℂ) : Continuous (trigPoly c) :=
   continuous_finsetSum _ fun _ _ ↦ continuous_const.mul (continuous_fourierChar_inner _)
 
+/-- `χ_K g` is integrable for continuous `g`. -/
 private theorem integrable_chi_mul (hK : IsCompact K) {g : E n → ℂ} (hg : Continuous g) :
     Integrable fun ξ ↦ chi K ξ * g ξ := by
   rw [chi_mul_eq_indicator]
   exact (hg.continuousOn.integrableOn_compact hK).integrable_indicator hK.measurableSet
 
+/-- `χ_K g` is square integrable for continuous `g`. -/
 private theorem memLp_two_chi_mul (hK : IsCompact K) {g : E n → ℂ} (hg : Continuous g) :
     MemLp (fun ξ ↦ chi K ξ * g ξ) 2 volume := by
   rw [chi_mul_eq_indicator, memLp_indicator_iff_restrict hK.measurableSet.nullMeasurableSet]
@@ -74,17 +85,16 @@ private theorem memLp_two_chi_mul (hK : IsCompact K) {g : E n → ℂ} (hg : Con
   exact MemLp.of_bound hg.aestronglyMeasurable C
     (ae_restrict_of_forall_mem hK.measurableSet hC)
 
+/-- The function `𝓕⁻(χ_K · trigPoly c)` belongs to `E_K^2`. -/
 private theorem fc_mem_PW_two (hK : IsCompact K) (c : (Fin n → ℤ) →₀ ℂ) : fc K c ∈ PW 2 K := by
   have hi := integrable_chi_mul hK (continuous_trigPoly c)
   have h2 := memLp_two_chi_mul hK (continuous_trigPoly c)
   refine ⟨?_, ?_, ?_⟩
-  · unfold fc
-    rw [Real.fourierInv_eq_fourier_comp_neg]
-    exact ((Measure.measurePreserving_neg (volume : Measure (E n))).integrable_comp_of_integrable
-      hi).continuous_fourier
+  · exact hi.continuous_fourierInv
   · exact (Lp.memLp _).ae_eq (hi.coeFn_fourierInv_toLp h2)
   · exact hasSpectrumIn_fourierInv hi (Eventually.of_forall fun ξ hξ ↦ by simp [chi, hξ])
 
+/-- If `K` is a fundamental domain, `𝓕⁻(χ_K · trigPoly c)` takes the value `c k` at `k`. -/
 private theorem fc_latticePt (hK : IsCompact K) (hf : IsFundDomain K)
     (c : (Fin n → ℤ) →₀ ℂ) (k : Fin n → ℤ) : fc K c (latticePt k) = c k := by
   have h1 : ∀ ξ : E n, Real.fourierChar ⟪ξ, latticePt k⟫ • (chi K ξ * trigPoly c ξ) =
@@ -102,8 +112,8 @@ private theorem fc_latticePt (hK : IsCompact K) (hf : IsFundDomain K)
       real_inner_comm ξ (latticePt k), ← sub_eq_add_neg]
   have h2 : ∀ l, IntegrableOn (fun ξ : E n ↦
       c l * (Real.fourierChar ⟪latticePt (k - l), ξ⟫ : ℂ)) K := fun l ↦
-    (continuous_const.mul (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-      (continuous_const.inner continuous_id)))).continuousOn.integrableOn_compact hK
+    (by fun_prop : Continuous fun ξ : E n ↦
+      c l * (Real.fourierChar ⟪latticePt (k - l), ξ⟫ : ℂ)).continuousOn.integrableOn_compact hK
   rw [fc, Real.fourierInv_eq]
   simp_rw [h1]
   rw [integral_indicator hK.measurableSet, integral_finsetSum _ fun l _ ↦ h2 l]
@@ -114,6 +124,7 @@ private theorem fc_latticePt (hK : IsCompact K) (hf : IsFundDomain K)
   · rfl
   · exact (Finsupp.notMem_support_iff.1 h).symm
 
+/-- The map `c ↦ 𝓕⁻(χ_K · trigPoly c)` respects differences. -/
 private theorem fc_sub (hK : IsCompact K) (c d : (Fin n → ℤ) →₀ ℂ) :
     fc K (c - d) = fc K c - fc K d := by
   have h : ∀ ξ : E n, trigPoly (c - d) ξ = trigPoly c ξ - trigPoly d ξ := fun ξ ↦
@@ -129,18 +140,10 @@ private theorem fc_sub (hK : IsCompact K) (c d : (Fin n → ℤ) →₀ ℂ) :
   simp only [fc, Pi.sub_apply, Real.fourierInv_eq, h, mul_sub, smul_sub]
   exact integral_sub (hi c) (hi d)
 
-private theorem memLp_finsupp (p : ℝ≥0∞) (c : (Fin n → ℤ) →₀ ℂ) : MemLp c p Measure.count := by
-  have h : (c : (Fin n → ℤ) → ℂ) = ∑ k ∈ c.support, Set.indicator {k} fun _ ↦ c k := by
-    funext l
-    rw [Finset.sum_apply]
-    simp only [indicator_apply, mem_singleton_iff]
-    rw [Finset.sum_ite_eq]
-    split_ifs with h
-    · rfl
-    · exact Finsupp.notMem_support_iff.1 h
-  rw [h]
-  exact memLp_finsetSum' _ fun k _ ↦
-    memLp_indicator_const p (measurableSet_singleton k).nullMeasurableSet (c k) (Or.inr (by simp))
+/-- A finitely supported sequence belongs to `ℓ^p`. -/
+private theorem memLp_finsupp (p : ℝ≥0∞) (c : (Fin n → ℤ) →₀ ℂ) : MemLp c p Measure.count :=
+  memLp_count_iff.2 ⟨(memℓp_zero c.hasFiniteSupport).of_exponent_ge zero_le,
+    (countable_range _).isSeparable⟩
 
 /-! ### (a) ⇒ (b) -/
 
@@ -272,7 +275,8 @@ private theorem exists_lift (hp : 1 ≤ p) (hK : IsCompact K) (h : IsInterpolati
   rw [ENNReal.ofReal_mul hC0.le, ENNReal.ofReal_eq_coe_nnreal hC0.le]
   rfl
 
-/-- (a) ⇒ (b). -/
+/-- **Theorem 3.1, (a) ⇒ (b)**: if `χ_K` is an `L^p` multiplier and `K` is a fundamental domain
+with locally epigraph boundary, then `ℤⁿ` is sampling for `E_K^p`. -/
 theorem IsMultiplier.isSampling (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsCompact K)
     (hr : IsLocalEpigraph K) (hf : IsFundDomain K) (h : IsMultiplier p (chi K)) :
     IsSampling p K (lattice n) := by
@@ -315,7 +319,8 @@ theorem IsMultiplier.isSampling (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsCompact K
     _ ≤ C * sampleNorm p (lattice n) f + D * (ε / D) := by gcongr
     _ = C * sampleNorm p (lattice n) f + ε := by rw [ENNReal.mul_div_cancel hD0 hDt]
 
-/-- (a) ⇒ (c); regularity is not needed. -/
+/-- **Theorem 3.1, (a) ⇒ (c)**: if `χ_K` is an `L^p` multiplier and `K` is a fundamental domain,
+then `ℤⁿ` is interpolating for `E_K^p`. No regularity of `K` is needed. -/
 theorem IsMultiplier.isInterpolating (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsCompact K)
     (hf : IsFundDomain K) (h : IsMultiplier p (chi K)) : IsInterpolating p K (lattice n) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
@@ -402,7 +407,8 @@ theorem IsMultiplier.isInterpolating (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsComp
   rw [eNorm_eq_zero, sub_eq_zero] at h3
   exact h3.symm
 
-/-- (b) ⇒ (a) for `p ≥ 2`; regularity is not needed. -/
+/-- **Theorem 3.1, (b) ⇒ (a)** for `p ≥ 2`: if `ℤⁿ` is sampling for `E_K^p` and `K` is a
+fundamental domain, then `χ_K` is an `L^p` multiplier. No regularity of `K` is needed. -/
 theorem IsSampling.isMultiplier (hp : 2 ≤ p) (hK : IsCompact K)
     (hf : IsFundDomain K) (h : IsSampling p K (lattice n)) : IsMultiplier p (chi K) := by
   have hp1 : 1 ≤ p := one_le_two.trans hp
@@ -412,7 +418,8 @@ theorem IsSampling.isMultiplier (hp : 2 ≤ p) (hK : IsCompact K)
   have h2 : (fun k ↦ fc K c (latticePt k)) = c := funext (fc_latticePt hK hf c)
   rwa [sampleNorm_lattice, h2] at h1
 
-/-- (c) ⇒ (a) for `p ≤ 2`; regularity is not needed. -/
+/-- **Theorem 3.1, (c) ⇒ (a)** for `p ≤ 2`: if `ℤⁿ` is interpolating for `E_K^p` and `K` is a
+fundamental domain, then `χ_K` is an `L^p` multiplier. No regularity of `K` is needed. -/
 theorem IsInterpolating.isMultiplier (hp : 1 < p) (hp' : p ≤ 2) (hK : IsCompact K)
     (hf : IsFundDomain K) (h : IsInterpolating p K (lattice n)) : IsMultiplier p (chi K) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
@@ -432,7 +439,8 @@ theorem IsInterpolating.isMultiplier (hp : 1 < p) (hp' : p ≤ 2) (hK : IsCompac
   change eLpNorm (fc K c) p volume ≤ _
   rwa [← sub_eq_zero.1 h2]
 
-/-- (a) ⇔ (d). -/
+/-- **Theorem 3.1, (a) ⇔ (d)**: `χ_K` is an `L^p` multiplier if and only if the restriction to
+`ℤⁿ` is an isomorphism from `E_K^p` onto `ℓ^p`. -/
 theorem isMultiplier_iff_isRestrictionIso (hp : 1 < p) (hp' : p ≠ ∞) (hK : IsCompact K)
     (hr : IsLocalEpigraph K) (hf : IsFundDomain K) :
     IsMultiplier p (chi K) ↔ IsRestrictionIso p K (lattice n) := by
@@ -441,13 +449,5 @@ theorem isMultiplier_iff_isRestrictionIso (hp : 1 < p) (hp' : p ≠ ∞) (hK : I
   rcases le_total 2 p with h2 | h2
   · exact h.2.1.isMultiplier h2 hK hf
   · exact h.2.2.isMultiplier hp h2 hK hf
-
-/-! ## Implementation notes
-
-The proof of (a) ⇒ (b) uses the Poisson formula for Schwartz functions and the density of
-Lemma 2.4. In (a) ⇒ (c) the inequality of a periodic multiplier shows at once that the functions
-`𝓕⁻(χ_K · trigPoly c)` are in `L^p`, for every `p`. NOTEBOOK: the argument of the paper for
-(b) ⇒ (a) needs `p ≥ 2`, and that for (c) ⇒ (a) needs `p ≤ 2`, as in the statements.
--/
 
 end StableSampling

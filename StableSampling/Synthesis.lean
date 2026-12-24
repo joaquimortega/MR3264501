@@ -7,14 +7,14 @@ module
 
 public import StableSampling.PlancherelPolya
 public import StableSampling.Poisson
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # The product with a Schwartz function (Lemma 2.3)
 
-## Implementation notes
-
-* The uniform bound for `∑_k |θ(x - k)|` comes from `exists_tsum_schwartz_le`, applied to
-  `θ(- ·)`.
+The series `u = ∑ c(k) θ(· - k)` of translates of a Schwartz function `θ` with coefficients in
+`ℓ^p(ℤⁿ)`: convergence, the bound `‖u‖_p ≤ C ‖c‖_p`, its Fourier transform, and its membership in
+`E_K^p` when the spectrum of `θ` is in `K`.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -48,21 +48,13 @@ private theorem exists_tsum_enorm_translate_le (θ : 𝓢(E n, ℂ)) :
 /-- On a ball, the translates of a Schwartz function are dominated by a summable family. -/
 private theorem exists_summable_norm_translate_le (θ : 𝓢(E n, ℂ)) (R : ℝ) :
     ∃ u : (Fin n → ℤ) → ℝ, Summable u ∧ ∀ k x, ‖x‖ ≤ R → ‖θ (x - latticePt k)‖ ≤ u k := by
-  set o := EuclideanSpace.basisFun (Fin n) ℝ
   obtain ⟨u, hu, hle⟩ := ZLattice.exists_summable_forall_norm_poisson_left_le
-    (Submodule.span ℤ (range o.toBasis))
+    (Submodule.span ℤ (range (EuclideanSpace.basisFun (Fin n) ℝ)))
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) θ) R
-  let e : (Fin n → ℤ) ≃ Submodule.span ℤ (range o.toBasis) :=
-    (o.latticeEquiv.trans (LinearEquiv.ofEq _ _ (by rw [o.coe_toBasis]))).toEquiv
-  have he (k : Fin n → ℤ) : (e k : E n) = latticePt k := by
-    change (o.latticeEquiv k : E n) = latticePt k
-    rw [OrthonormalBasis.coe_latticeEquiv]
-    conv_rhs => rw [← o.sum_repr (latticePt k)]
-    simp [o, latticePt]
-  refine ⟨u ∘ e, e.summable_iff.2 hu, fun k x hx ↦ ?_⟩
-  have h := hle (e k) (-x) (by simpa using hx)
+  refine ⟨u ∘ latticeSpanEquiv n, (latticeSpanEquiv n).summable_iff.2 hu, fun k x hx ↦ ?_⟩
+  have h := hle (latticeSpanEquiv n k) (-x) (by simpa using hx)
   rw [Function.comp_apply]
-  rw [he] at h
+  rw [coe_latticeSpanEquiv] at h
   simpa [sub_eq_add_neg, add_comm] using h
 
 /-- The values of an `ℓ^p` sequence are bounded. -/
@@ -73,6 +65,7 @@ private theorem norm_le_of_memLp_count (hp : 1 ≤ p) {c : (Fin n → ℤ) → �
     (eNorm_le_eLpNorm_count c k (zero_lt_one.trans_le hp).ne')
   simpa using h
 
+/-- The series defining `synth θ c` converges absolutely when `c ∈ ℓ^p`, `p ≥ 1`. -/
 theorem summable_synth (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) {c : (Fin n → ℤ) → ℂ}
     (hc : MemLp c p Measure.count) (x : E n) :
     Summable fun k ↦ ‖c k * θ (x - latticePt k)‖ := by
@@ -83,6 +76,7 @@ theorem summable_synth (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) {c : (Fin n → ℤ)
   exact mul_le_mul (norm_le_of_memLp_count hp hc k) (hle k x le_rfl) (norm_nonneg _)
     ENNReal.toReal_nonneg
 
+/-- For `c ∈ ℓ^p`, `p ≥ 1`, the function `synth θ c` is continuous. -/
 theorem continuous_synth (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) {c : (Fin n → ℤ) → ℂ}
     (hc : MemLp c p Measure.count) : Continuous (synth θ c) := by
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
@@ -164,14 +158,11 @@ private theorem integral_translate_mul_fourier (θ φ : 𝓢(E n, ℂ)) (v : E n
   have h := SchwartzMap.integral_fourier_mul_eq (SchwartzMap.compSubConstCLM ℂ v θ) φ
   simp only [SchwartzMap.fourier_coe, SchwartzMap.compSubConstCLM_apply] at h
   refine h.symm.trans (integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_))
-  have h2 : 𝓕 ((θ : E n → ℂ) ∘ fun x ↦ x - v) ξ =
+  have h2 : 𝓕 (SchwartzMap.compSubConstCLM ℂ v θ : E n → ℂ) ξ =
       Real.fourierChar (-⟪v, ξ⟫) * 𝓕 (θ : E n → ℂ) ξ := by
-    have h3 := congrFun (VectorFourier.fourierIntegral_comp_add_right Real.fourierChar volume
-      (innerₗ (E n)) (θ : E n → ℂ) (-v)) ξ
-    simp only [← sub_eq_add_neg, map_neg, LinearMap.neg_apply, innerₗ_apply_apply,
-      Circle.smul_def, smul_eq_mul] at h3
-    exact h3
-  change 𝓕 ((θ : E n → ℂ) ∘ fun x ↦ x - v) ξ * φ ξ = _
+    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourier_coe,
+      SchwartzMap.fourier_compSubConstCLM_apply, Circle.smul_def, smul_eq_mul]
+  change 𝓕 (SchwartzMap.compSubConstCLM ℂ v θ : E n → ℂ) ξ * φ ξ = _
   rw [h2, mul_assoc]
 
 /-- **Lemma 2.3**: the Fourier transform of `u` is the product of `𝓕 θ` and
@@ -212,6 +203,7 @@ theorem integral_synth_mul_fourier (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) {c : (Fi
   simp only [mul_assoc]
   rw [integral_const_mul, hg, integral_translate_mul_fourier]
 
+/-- If the spectrum of `θ` is in `K` and `c ∈ ℓ^p`, then `synth θ c` belongs to `E_K^p`. -/
 theorem synth_mem_PW (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) (hθ : tsupport (𝓕 (θ : E n → ℂ)) ⊆ K)
     {c : (Fin n → ℤ) → ℂ} (hc : MemLp c p Measure.count) : synth θ c ∈ PW p K := by
   have hcont := continuous_synth hp θ hc

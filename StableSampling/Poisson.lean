@@ -8,14 +8,14 @@ module
 public import StableSampling.Basic
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
 public import TauCeti.Algebra.Module.ZLattice.Summable
+public import TauCeti.Analysis.Fourier.FourierCharDeriv
 
 /-!
 # The Poisson formula (Lemma 2.2)
 
-## Implementation notes
-
-* The two series of `poisson_distribution` are summed in the Schwartz space with
-  `exists_hasSum_of_summable_seminorm`: summability of all the seminorms is enough.
+The Poisson formula for Schwartz functions on `ℤⁿ`, its version for a compactly supported
+distribution, and its version for the product of a function of `E_K^p` with the Fourier transform
+of a test function.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -28,11 +28,12 @@ namespace StableSampling
 variable {n : ℕ} {p : ℝ≥0∞} {K : Set (E n)}
 
 /-- The lattice spanned by the standard basis, parametrized by `ℤⁿ`. -/
-private def latticeSpanEquiv (n : ℕ) :
+def latticeSpanEquiv (n : ℕ) :
     (Fin n → ℤ) ≃ Submodule.span ℤ (range (EuclideanSpace.basisFun (Fin n) ℝ)) :=
   (EuclideanSpace.basisFun (Fin n) ℝ).latticeEquiv.toEquiv
 
-private theorem coe_latticeSpanEquiv (k : Fin n → ℤ) :
+/-- The element of the lattice with coordinates `k` is `latticePt k`. -/
+theorem coe_latticeSpanEquiv (k : Fin n → ℤ) :
     (latticeSpanEquiv n k : E n) = latticePt k := by
   change ((EuclideanSpace.basisFun (Fin n) ℝ).latticeEquiv k : E n) = latticePt k
   rw [OrthonormalBasis.coe_latticeEquiv]
@@ -55,6 +56,7 @@ theorem tsum_latticePt_eq (h : 𝓢(E n, ℂ)) (v : E n) :
   push_cast
   ring
 
+/-- The values of a Schwartz function on a translate of `ℤⁿ` are absolutely summable. -/
 theorem summable_norm_latticePt (h : 𝓢(E n, ℂ)) (v : E n) :
     Summable fun k : Fin n → ℤ ↦ ‖h (v + latticePt k)‖ := by
   refine (SchwartzMap.summable_norm_apply_sum_intCast_smul
@@ -64,6 +66,7 @@ theorem summable_norm_latticePt (h : 𝓢(E n, ℂ)) (v : E n) :
       coe_latticeSpanEquiv k, SchwartzMap.compSubConstCLM_apply]
   simp [add_comm]
 
+/-- `∑_k (1 + |k|)^{-(n+1)}` converges over `ℤⁿ`. -/
 private theorem summable_one_add_norm_latticePt_inv :
     Summable fun k : Fin n → ℤ ↦ ((1 + ‖latticePt k‖) ^ (n + 1))⁻¹ := by
   set o := EuclideanSpace.basisFun (Fin n) ℝ
@@ -168,6 +171,7 @@ private theorem seminorm_smulLeftCLM_le {χ : 𝓢(E n, ℂ)} {R : ℝ} (hR : 0 
 /-- The character `ξ ↦ e^{-2πi⟪v, ξ⟫}`. -/
 private def character (v ξ : E n) : ℂ := Real.fourierChar (-⟪v, ξ⟫)
 
+/-- The derivatives of order `j` of the character of frequency `v` are bounded by `(2π|v|)^j`. -/
 private theorem norm_iteratedFDeriv_character_le (v x : E n) (j : ℕ) :
     ‖iteratedFDeriv ℝ j (character v) x‖ ≤ (2 * Real.pi * ‖v‖) ^ j := by
   set g : ℝ → ℂ := fun t ↦ Complex.exp (t * Complex.I) with hg
@@ -198,16 +202,13 @@ private theorem norm_iteratedFDeriv_character_le (v x : E n) (j : ℕ) :
   rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, hgd]
   simp [hg, Complex.norm_exp_ofReal_mul_I]
 
+/-- The character of frequency `v` has temperate growth. -/
 private theorem hasTemperateGrowth_character (v : E n) : (character v).HasTemperateGrowth := by
-  refine ⟨?_, fun j ↦ ⟨0, (2 * Real.pi * ‖v‖) ^ j, fun x ↦ ?_⟩⟩
-  · have h : character v = fun ξ ↦
-        Complex.exp (((2 * Real.pi * (-⟪v, ξ⟫) : ℝ) : ℂ) * Complex.I) := by
-      funext ξ
-      rw [character, Real.fourierChar_apply]
-    rw [h]
-    exact (Complex.ofRealCLM.contDiff.comp
-      (contDiff_const.mul (contDiff_const.inner ℝ contDiff_id).neg) |>.mul contDiff_const).cexp
-  · simpa using norm_iteratedFDeriv_character_le v x j
+  have h : character v = fun ξ ↦ (Real.fourierChar ⟪ξ, -v⟫ : ℂ) := by
+    funext ξ
+    rw [character, inner_neg_right, real_inner_comm]
+  rw [h]
+  exact Real.hasTemperateGrowth_fourierChar_inner (-v)
 
 /-- The cut-off translates of a Schwartz function are summable in the Schwartz space. -/
 private theorem exists_hasSum_cutoff_translates {χ : 𝓢(E n, ℂ)} {R : ℝ} (hR : 0 ≤ R)
