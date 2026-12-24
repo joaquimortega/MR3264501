@@ -1,0 +1,40 @@
+{
+ "root": "StableSampling",
+ "challenge": "StableSamplingChallenge",
+ "solution": "StableSamplingSolution",
+ "theorems": [
+  "StableSampling.Paper.lemma_2_1",
+  "StableSampling.Paper.lemma_2_1_top",
+  "StableSampling.Paper.lemma_2_2",
+  "StableSampling.Paper.lemma_2_3",
+  "StableSampling.Paper.lemma_2_4",
+  "StableSampling.Paper.lemma_2_4_circle",
+  "StableSampling.Paper.lemma_2_5_a",
+  "StableSampling.Paper.lemma_2_5_b",
+  "StableSampling.Paper.isStableSampling_ball",
+  "StableSampling.Paper.isStableSampling_two_iff",
+  "StableSampling.Paper.lemma_2_6_a",
+  "StableSampling.Paper.lemma_2_6_b",
+  "StableSampling.Paper.isFundamentalDomain_of_isIsomorphism",
+  "StableSampling.Paper.isMultiplierFL_conjExponent",
+  "StableSampling.Paper.lemma_3_1",
+  "StableSampling.Paper.theorem_3_1",
+  "StableSampling.Paper.shannon",
+  "StableSampling.Paper.shannon_unique",
+  "StableSampling.Paper.shannon_two",
+  "StableSampling.Paper.shannon_top",
+  "StableSampling.Paper.shannon_one",
+  "StableSampling.Paper.fefferman",
+  "StableSampling.Paper.section_4",
+  "StableSampling.Paper.not_isRegularCompact_feffermanSet",
+  "StableSampling.Paper.isIsomorphism_of_isCompleteInterpolatingSeq",
+  "StableSampling.Paper.theorem_5_1",
+  "StableSampling.Paper.corollary_5_1",
+  "StableSampling.Paper.corollary_5_1_dim_one"
+ ],
+ "prefixes": [
+  "StableSampling",
+  "AnalysisToolkit",
+  "TauCeti"
+ ]
+}
