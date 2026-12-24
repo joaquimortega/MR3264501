@@ -20,8 +20,9 @@ Depends on: M02, M08, M13. `Lp`-spaces: `X = {f ∈ Lp : HasSpectrumIn f K}`, cl
 ## Implementation notes
 
 * The module is split: `CompleteInterpolating/Operator.lean` (steps 1-3), `Form.lean` (step 4),
-  `Approximation.lean` (cut-offs, `L^r` bounds, density; namespace `StableSampling.Section5`) and
-  `CompleteInterpolating.lean` (steps 5-8). No statement was changed.
+  `Approximation.lean` (cut-offs, `L^r` bounds, density) and `CompleteInterpolating.lean`
+  (steps 5-8). No statement of the paper's results was changed.
+  `IsCompleteInterpolating.isSeparatedFor` is in `Operator.lean`.
 * Step 1: the closed graph theorem gives the interpolation operator `ℓ^p(Λ) → L^p` for any `Λ`
   (`Lp` of the counting measure of the subtype); countability of `Λ` is not used.
 * Step 3: `T₂` and `T₁` are only used to build one bounded projection `T` of `L^p` onto the
@@ -40,3 +41,8 @@ Depends on: M02, M08, M13. `Lp`-spaces: `X = {f ∈ Lp : HasSpectrumIn f K}`, cl
 * The elementary bound of step 7 is used in the form `∫ |v|^r ≤ (sup |v|)^{r-2} ‖v‖₂²`.
 * Lean: statements with `SchwartzMap.toLp` in large proofs make `isDefEq` very slow when the
   measure is left to `volume_tac` or `set` introduces the functions; the long proofs are split.
+* Dominated convergence in `L^r` is `tendsto_eLpNorm_zero_of_dominated` of `Density.lean`; the
+  reflection `θ(-·)` is Tau Ceti's `SchwartzMap.reflectTranslateCLM` at `0`.
+* `IsCompleteInterpolating.isSampling` does not need `p ≠ ∞` mathematically. The hypothesis is used
+  only through the private `eNorm_apply_le_eLpNorm_count` (`Operator.lean`), for which Mathlib has
+  `eNorm_le_eLpNorm_count` without it; the frozen statement keeps the helper in place.

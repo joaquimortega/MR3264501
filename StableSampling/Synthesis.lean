@@ -165,6 +165,16 @@ private theorem integral_translate_mul_fourier (θ φ : 𝓢(E n, ℂ)) (v : E n
   change 𝓕 (SchwartzMap.compSubConstCLM ℂ v θ : E n → ℂ) ξ * φ ξ = _
   rw [h2, mul_assoc]
 
+/-- A sequence of `ℓ^p` times the values at the lattice of the Fourier transform of a Schwartz
+function is summable. -/
+theorem summable_mul_fourier_latticePt (hp : 1 ≤ p) {c : (Fin n → ℤ) → ℂ}
+    (hc : MemLp c p Measure.count) (ψ : 𝓢(E n, ℂ)) :
+    Summable fun k ↦ c k * 𝓕 (ψ : E n → ℂ) (latticePt k) := by
+  refine Summable.of_norm_bounded
+    ((summable_norm_latticePt (𝓕 ψ) 0).mul_left (eLpNorm c p Measure.count).toReal) fun k ↦ ?_
+  rw [norm_mul, zero_add, SchwartzMap.fourier_coe]
+  exact mul_le_mul_of_nonneg_right (norm_le_of_memLp_count hp hc k) (norm_nonneg _)
+
 /-- **Lemma 2.3**: the Fourier transform of `u` is the product of `𝓕 θ` and
 `G = ∑ c(k) e^{-2πi⟪k, ·⟫}`. -/
 theorem integral_synth_mul_fourier (hp : 1 ≤ p) (θ : 𝓢(E n, ℂ)) {c : (Fin n → ℤ) → ℂ}

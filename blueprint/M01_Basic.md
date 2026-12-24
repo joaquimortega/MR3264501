@@ -24,3 +24,12 @@ Write `e(t) = e^{2πit}`. `∫ u 𝓕φ = ∫ 𝓕u φ` for `u` integrable and `
 
 Items 1, 3, 9, 11 and `hasSpectrumIn_fourierInv` hold for any set `K` (no hypothesis): the cut-offs make the test functions compactly supported.
 Library results that may shorten the proofs (check names and conventions): `TemperedDistribution.ae_eq_fourierInv_convolution_of_isVanishingOn`, `TemperedDistribution.hasTemperateGrowth_schwartzConvolution`, `Integrable.integral_bilin_fourierInv_eq` (Tau Ceti).
+
+## Implementation notes
+
+* `fourierInv_mem_PW` excludes `p = 0`, since `MemLp f 0` asks for a support of finite measure.
+* The compactness of `K` is not needed for the reproducing formula once it holds near `K`.
+* `HasSpectrumIn.integral_eq_zero` uses the cut-offs of Tau Ceti (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`), so the convergence is in `𝓢`.
+* Item 3: `ae_eq_conv` compares the integrals of `f` and `conv f θ` against `𝓕φ` for every `φ ∈ 𝓢`, then against real test functions (writing them as `𝓕 (𝓕⁻ G)`).
+* Smoothness and the derivatives of `conv f θ` come from `TemperedDistribution.schwartzConvolution`; Young's inequality is `MeasureTheory.eLpNorm_convolution_le`.
+* `fourier_coe_fourierInv` and `fourierInv_fourier_coe` (Fourier inversion for the underlying functions of Schwartz functions) are public, for the later modules.

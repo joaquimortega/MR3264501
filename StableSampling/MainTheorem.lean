@@ -60,16 +60,6 @@ private theorem multiplier_iff (hp : 1 ≤ p) (hK : IsCompact K) :
 private def fc (K : Set (E n)) (c : (Fin n → ℤ) →₀ ℂ) : E n → ℂ :=
   𝓕⁻ fun ξ ↦ chi K ξ * trigPoly c ξ
 
-/-- The character `ξ ↦ e^{-2πi⟪v, ξ⟫}` is continuous. -/
-private theorem continuous_fourierChar_inner (v : E n) :
-    Continuous fun ξ : E n ↦ (Real.fourierChar (-⟪v, ξ⟫) : ℂ) :=
-  continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-    (continuous_const.inner continuous_id).neg)
-
-/-- A trigonometric polynomial is continuous. -/
-private theorem continuous_trigPoly (c : (Fin n → ℤ) →₀ ℂ) : Continuous (trigPoly c) :=
-  continuous_finsetSum _ fun _ _ ↦ continuous_const.mul (continuous_fourierChar_inner _)
-
 /-- `χ_K g` is integrable for continuous `g`. -/
 private theorem integrable_chi_mul (hK : IsCompact K) {g : E n → ℂ} (hg : Continuous g) :
     Integrable fun ξ ↦ chi K ξ * g ξ := by
@@ -133,17 +123,11 @@ private theorem fc_sub (hK : IsCompact K) (c d : (Fin n → ℤ) →₀ ℂ) :
   have hi : ∀ c : (Fin n → ℤ) →₀ ℂ, Integrable fun ξ ↦
       Real.fourierChar ⟪ξ, v⟫ • (chi K ξ * trigPoly c ξ) := fun c ↦ by
     have h1 := integrable_chi_mul hK (continuous_trigPoly c)
-    have h2 : Continuous fun ξ : E n ↦ Real.fourierChar ⟪ξ, v⟫ :=
-      Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)
+    have h2 : Continuous fun ξ : E n ↦ Real.fourierChar ⟪ξ, v⟫ := by fun_prop
     exact h1.mono (h2.aestronglyMeasurable.smul h1.aestronglyMeasurable)
       (Eventually.of_forall fun ξ ↦ (Circle.norm_smul _ _).le)
   simp only [fc, Pi.sub_apply, Real.fourierInv_eq, h, mul_sub, smul_sub]
   exact integral_sub (hi c) (hi d)
-
-/-- A finitely supported sequence belongs to `ℓ^p`. -/
-private theorem memLp_finsupp (p : ℝ≥0∞) (c : (Fin n → ℤ) →₀ ℂ) : MemLp c p Measure.count :=
-  memLp_count_iff.2 ⟨(memℓp_zero c.hasFiniteSupport).of_exponent_ge zero_le,
-    (countable_range _).isSeparable⟩
 
 /-! ### (a) ⇒ (b) -/
 
@@ -161,14 +145,10 @@ private theorem exists_le_fourierInv (hp : 1 ≤ p) (hK : IsCompact K) (hf : IsF
   rw [hg, sampleNorm_lattice]
   have hsum : Summable fun k : Fin n → ℤ ↦ ‖g (latticePt k)‖ := by
     simpa only [zero_add] using summable_norm_latticePt g 0
-  have hFg : ∀ v : E n, 𝓕 (F : E n → ℂ) v = g (-v) := fun v ↦ by
-    rw [← hg, Real.fourierInv_eq_fourier_neg, neg_neg]
   have hper : ∀ ξ : E n, ∑' l : Fin n → ℤ, F (ξ + latticePt l) =
-      ∑' k : Fin n → ℤ, g (latticePt k) * Real.fourierChar (-⟪latticePt k, ξ⟫) := by
-    intro ξ
-    rw [tsum_latticePt_eq F ξ, ← (Equiv.neg (Fin n → ℤ)).tsum_eq]
-    refine tsum_congr fun k ↦ ?_
-    rw [Equiv.neg_apply, hFg, latticePt_neg, neg_neg, inner_neg_right, real_inner_comm]
+      ∑' k : Fin n → ℤ, g (latticePt k) * Real.fourierChar (-⟪latticePt k, ξ⟫) := fun ξ ↦ by
+    rw [← hg]
+    exact (tsum_fourierInv_latticePt_mul_fourierChar F ξ).symm
   have hae : ∀ᵐ ξ : E n, chi K ξ * (∑' k : Fin n → ℤ,
       g (latticePt k) * Real.fourierChar (-⟪latticePt k, ξ⟫)) = F ξ := by
     have hnull : ∀ᵐ ξ : E n, ∀ l : Fin n → ℤ, l ≠ 0 → ¬(ξ ∈ K ∧ ξ + latticePt l ∈ K) := by

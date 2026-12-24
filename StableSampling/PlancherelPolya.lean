@@ -7,14 +7,10 @@ module
 
 public import StableSampling.Basic
 public import AnalysisToolkit.Sequences.Carleson
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # The Plancherel–Pólya inequality (Lemma 2.1)
-
-## Implementation notes
-
-* The Hölder step of the proof is `rpow_lintegral_mul_le`; `Synthesis` uses it again, for the
-  counting measure.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -26,42 +22,66 @@ namespace StableSampling
 
 variable {n : ℕ} {p : ℝ≥0∞} {K Λ : Set (E n)}
 
+/-- The lattice point of `0` is the origin. -/
 @[simp]
 theorem latticePt_zero : latticePt (0 : Fin n → ℤ) = 0 := by
   ext i
   simp [latticePt]
 
+/-- `latticePt` is additive. -/
 @[simp]
 theorem latticePt_add (k l : Fin n → ℤ) : latticePt (k + l) = latticePt k + latticePt l := by
   ext i
   simp [latticePt]
 
+/-- `latticePt` commutes with subtraction. -/
 @[simp]
 theorem latticePt_sub (k l : Fin n → ℤ) : latticePt (k - l) = latticePt k - latticePt l := by
   ext i
   simp [latticePt]
 
+/-- `latticePt` commutes with negation. -/
 @[simp]
 theorem latticePt_neg (k : Fin n → ℤ) : latticePt (-k) = -latticePt k := by
   ext i
   simp [latticePt]
 
+/-- Distinct integer vectors give distinct points of `ℝⁿ`. -/
 theorem latticePt_injective : Function.Injective (latticePt (n := n)) := by
   intro k l h
   funext i
   have := congrArg (fun x : E n ↦ x i) h
   simpa [latticePt] using this
 
+/-- The coordinates of the lattice point `k` are the integers `k i`. -/
+theorem latticePt_apply (k : Fin n → ℤ) (i : Fin n) : latticePt k i = k i := rfl
+
+/-- A ball contains only finitely many lattice points. -/
+theorem finite_setOf_norm_latticePt_le (M : ℝ) :
+    {k : Fin n → ℤ | ‖latticePt k‖ ≤ M}.Finite := by
+  refine (Set.Finite.pi fun _ : Fin n ↦ Set.finite_Icc (-⌈M⌉) ⌈M⌉).subset fun k hk i _ ↦ ?_
+  have h : |(k i : ℝ)| ≤ M := by
+    have := PiLp.norm_apply_le (latticePt k) i
+    rw [latticePt_apply, Real.norm_eq_abs] at this
+    exact this.trans hk
+  have h' : |k i| ≤ ⌈M⌉ := by exact_mod_cast h.trans (Int.le_ceil M)
+  exact abs_le.1 h'
+
+/-- A nonzero lattice point has norm at least `1`. -/
+theorem one_le_norm_latticePt {k : Fin n → ℤ} (hk : k ≠ 0) : 1 ≤ ‖latticePt k‖ := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hk
+  refine le_trans ?_ (PiLp.norm_apply_le (latticePt k) i)
+  rw [latticePt_apply, Real.norm_eq_abs]
+  exact_mod_cast Int.one_le_abs hi
+
 /-- The parametrization of the lattice by `ℤⁿ`. -/
 private def latticeEquivPt (n : ℕ) : (Fin n → ℤ) ≃ lattice n :=
   Equiv.ofInjective latticePt latticePt_injective
 
-private theorem countable_lattice (n : ℕ) : Countable (lattice n) :=
-  (latticeEquivPt n).symm.injective.countable
-
+/-- The parametrization of the lattice preserves the counting measures. -/
 private theorem measurePreserving_latticeEquivPt (n : ℕ) :
     MeasurePreserving (latticeEquivPt n) Measure.count Measure.count := by
-  have := countable_lattice n
+  have : Countable (lattice n) := (countable_range _).to_subtype
   have hm : Measurable (latticeEquivPt n) := Measurable.of_discrete
   refine ⟨hm, Measure.ext_of_singleton fun x ↦ ?_⟩
   have h : latticeEquivPt n ⁻¹' {x} = {(latticeEquivPt n).symm x} := by
@@ -70,22 +90,17 @@ private theorem measurePreserving_latticeEquivPt (n : ℕ) :
   rw [Measure.map_apply hm (measurableSet_singleton x), h, Measure.count_singleton,
     Measure.count_singleton]
 
-private theorem eLpNorm_comp_latticeEquivPt (p : ℝ≥0∞) (a : lattice n → ℂ) :
-    eLpNorm (a ∘ latticeEquivPt n) p Measure.count = eLpNorm a p Measure.count := by
-  have := countable_lattice n
-  exact eLpNorm_comp_measurePreserving Measurable.of_discrete.aestronglyMeasurable
-    (measurePreserving_latticeEquivPt n)
-
 /-- The samples on the lattice, as a function on `ℤⁿ`. -/
 theorem sampleNorm_lattice (p : ℝ≥0∞) (f : E n → ℂ) :
-    sampleNorm p (lattice n) f = eLpNorm (fun k : Fin n → ℤ ↦ f (latticePt k)) p Measure.count :=
-  (eLpNorm_comp_latticeEquivPt p fun x : lattice n ↦ f x).symm
+    sampleNorm p (lattice n) f = eLpNorm (fun k : Fin n → ℤ ↦ f (latticePt k)) p Measure.count := by
+  have : Countable (lattice n) := (countable_range _).to_subtype
+  exact (eLpNorm_comp_equiv_count (latticeEquivPt n) fun x : lattice n ↦ f x).symm
 
 /-- Interpolation on the lattice, with data on `ℤⁿ`. -/
 theorem isInterpolating_lattice_iff : IsInterpolating p K (lattice n) ↔
     ∀ a : (Fin n → ℤ) → ℂ, MemLp a p Measure.count →
       ∃ f ∈ PW p K, ∀ k, f (latticePt k) = a k := by
-  have := countable_lattice n
+  have : Countable (lattice n) := (countable_range _).to_subtype
   have hval (k : Fin n → ℤ) : ((latticeEquivPt n k : lattice n) : E n) = latticePt k := rfl
   constructor
   · intro h a ha
@@ -106,16 +121,12 @@ theorem isInterpolating_lattice_iff : IsInterpolating p K (lattice n) ↔
     have := hfa ((latticeEquivPt n).symm x)
     rwa [← hval, Function.comp_apply, Equiv.apply_symm_apply] at this
 
+/-- The lattice `ℤⁿ` is separated. -/
 theorem isSeparatedFor_lattice : IsSeparatedFor dist (lattice n) := by
   refine ⟨1, one_pos, ?_⟩
   rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ h
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 fun hkl : k = l ↦ h (hkl ▸ rfl)
-  have h1 : (1 : ℤ) ≤ |k i - l i| := Int.one_le_abs (sub_ne_zero.2 hi)
-  have h2 := PiLp.norm_apply_le (latticePt k - latticePt l) i
-  rw [← dist_eq_norm] at h2
-  refine le_trans ?_ h2
-  simp only [latticePt, PiLp.sub_apply, Real.norm_eq_abs]
-  exact_mod_cast h1
+  rw [dist_eq_norm, ← latticePt_sub]
+  exact one_le_norm_latticePt (sub_ne_zero.2 fun hkl ↦ h (hkl ▸ rfl))
 
 /-- A continuous and rapidly decreasing function is summable on a separated set, uniformly with
 respect to translations. -/
@@ -183,14 +194,9 @@ theorem exists_sampleNorm_le (hp : 1 ≤ p) (hK : IsCompact K) (hΛ : IsSeparate
   · refine ⟨1, fun f hf ↦ ?_⟩
     have hb (x : E n) : ‖f x‖ₑ ≤ eLpNorm f ∞ volume := by
       rw [eLpNorm_exponent_top hf.1.aestronglyMeasurable]
-      have hopen : IsOpen {y | eLpNormEssSup f volume < ‖f y‖ₑ} :=
-        isOpen_lt continuous_const hf.1.eNorm
-      have h0 : volume {y | eLpNormEssSup f volume < ‖f y‖ₑ} = 0 := by
-        have h := ae_le_essSup (μ := volume) (f := fun y ↦ ‖f y‖ₑ)
-        rw [ae_iff] at h
-        simpa only [not_le, eLpNormEssSup] using h
-      have h1 := (hopen.measure_eq_zero_iff volume).1 h0
-      exact not_lt.1 fun hx ↦ (Set.eq_empty_iff_forall_notMem.1 h1) x hx
+      have hd : Dense {y | ‖f y‖ₑ ≤ eLpNormEssSup f volume} :=
+        Measure.dense_of_ae ae_le_eLpNormEssSup
+      exact (isClosed_le hf.1.eNorm continuous_const).closure_subset (hd x)
     rw [sampleNorm, eLpNorm_exponent_top (haes f), ENNReal.coe_one, one_mul]
     exact eLpNormEssSup_le_of_ae_eNorm_bound (Eventually.of_forall fun x : Λ ↦ hb x)
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'

@@ -6,6 +6,9 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import StableSampling.Basic
+public import TauCeti.Analysis.Fourier.ChangeOfVariables
+public import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
+public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Dilations and exponents
@@ -27,37 +30,33 @@ variable {n : ℕ} {K Γ : Set (E n)} {a c p : ℝ}
 /-! ### Dilations of functions -/
 
 /-- The Fourier transform of a dilation. -/
-theorem fourier_comp_inv_smul (g : E n → ℂ) (ha : a ≠ 0) (x : E n) :
+theorem fourier_comp_inv_smul (g : E n → ℂ) (a : ℝ) (x : E n) :
     𝓕 (fun v ↦ g (a⁻¹ • v)) x = (|a ^ n| : ℝ) * 𝓕 g (a • x) := by
-  have h : ∀ v : E n, Real.fourierChar (-⟪v, x⟫) • g (a⁻¹ • v) =
-      (fun u ↦ Real.fourierChar (-⟪u, a • x⟫) • g u) (a⁻¹ • v) := fun v ↦ by
-    have : ⟪a⁻¹ • v, a • x⟫ = ⟪v, x⟫ := by
-      rw [real_inner_smul_left, real_inner_smul_right, inv_mul_cancel_left₀ ha]
-    simp only [this]
-  rw [Real.fourier_eq, Real.fourier_eq]
-  simp_rw [h]
-  rw [Measure.integral_comp_inv_smul volume
-    (fun u ↦ Real.fourierChar (-⟪u, a • x⟫) • g u) a, finrank_euclideanSpace_fin,
-    Complex.real_smul]
+  rw [TauCeti.fourier_comp_smul g a⁻¹ x, inv_inv, finrank_euclideanSpace_fin, inv_pow, abs_inv,
+    inv_inv, Complex.real_smul]
 
 /-- The dilation `x ↦ φ (a • x)` of a Schwartz function. -/
 def dilate (a : ℝ) (ha : a ≠ 0) (φ : 𝓢(E n, ℂ)) : 𝓢(E n, ℂ) :=
   SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
     (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := E n) (Units.mk0 a ha)) φ
 
+/-- The values of a dilation. -/
 @[simp]
 theorem dilate_apply (ha : a ≠ 0) (φ : 𝓢(E n, ℂ)) (x : E n) : dilate a ha φ x = φ (a • x) :=
   rfl
 
+/-- A dilation, as a function. -/
 theorem coe_dilate (ha : a ≠ 0) (φ : 𝓢(E n, ℂ)) :
     (dilate a ha φ : E n → ℂ) = fun x ↦ φ (a • x) :=
   rfl
 
+/-- A dilation of a function contracts its support by the same factor. -/
 theorem tsupport_dilate (ha : a ≠ 0) (φ : 𝓢(E n, ℂ)) :
     tsupport (dilate a ha φ) = a⁻¹ • tsupport φ := by
   rw [← preimage_smul₀ ha]
   exact tsupport_comp_eq_preimage φ (Homeomorph.smulOfNeZero a ha)
 
+/-- A dilation of a compactly supported function has compact support. -/
 theorem hasCompactSupport_dilate (ha : a ≠ 0) {φ : 𝓢(E n, ℂ)} (hφ : HasCompactSupport φ) :
     HasCompactSupport (dilate a ha φ) :=
   hφ.comp_homeomorph (Homeomorph.smulOfNeZero a ha)
@@ -75,7 +74,7 @@ theorem HasSpectrumIn.comp_smul {f : E n → ℂ} (h : HasSpectrumIn f K) (ha : 
   have h1 : 𝓕 (dilate a ha ψ : E n → ℂ) =
       fun y ↦ (|a⁻¹ ^ n| : ℝ) * 𝓕 (ψ : E n → ℂ) (a⁻¹ • y) := by
     funext y
-    rw [← fourier_comp_inv_smul (ψ : E n → ℂ) (inv_ne_zero ha), inv_inv, coe_dilate]
+    rw [← fourier_comp_inv_smul (ψ : E n → ℂ) a⁻¹, inv_inv, coe_dilate]
   rw [h1] at h0
   simp_rw [mul_left_comm (f _)] at h0
   rw [integral_const_mul] at h0
@@ -101,7 +100,8 @@ theorem exists_eLpNorm_comp_smul_le {q : ℝ≥0∞} (hq : q ≠ ∞) (ha : a �
   rw [← h1, hmap, ENNReal.coe_toNNReal hdt,
     eLpNorm_smul_measure_of_ne_top hq f d hf.aestronglyMeasurable, smul_eq_mul]
 
-theorem memLp_comp_smul {q : ℝ≥0∞} {f : E n → ℂ} (hf : Continuous f) (h : MemLp f q volume)
+/-- A dilation of a continuous function of `L^q` belongs to `L^q`. -/
+private theorem memLp_comp_smul {q : ℝ≥0∞} {f : E n → ℂ} (hf : Continuous f) (h : MemLp f q volume)
     (ha : a ≠ 0) : MemLp (fun x ↦ f (a • x)) q volume := by
   have hmap : Measure.map (a • ·) (volume : Measure (E n)) =
       ENNReal.ofReal |(a ^ n)⁻¹| • volume := by
@@ -151,36 +151,22 @@ theorem tsum_rpow_eq_sampleNorm {f : E n → ℂ} (hf : Continuous f) (hp : 0 < 
 theorem memLp_count_iff_summable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     {b : α → ℂ} (hp : 0 < p) :
     MemLp b (ENNReal.ofReal p) Measure.count ↔ Summable fun x ↦ ‖b x‖ ^ p := by
-  have h0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
-  have hr : Summable (fun x ↦ ‖b x‖ ^ p) ↔
-      Integrable (fun x ↦ ‖b x‖ ^ p) Measure.count := by
-    rw [integrable_count_iff]
-    refine summable_congr fun x ↦ ?_
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-  have key : AEStronglyMeasurable b Measure.count →
-      (MemLp b (ENNReal.ofReal p) Measure.count ↔ Summable fun x ↦ ‖b x‖ ^ p) := fun hb ↦ by
-    rw [hr, ← integrable_norm_rpow_iff hb h0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le]
-  refine ⟨fun h ↦ (key h.aestronglyMeasurable).1 h, fun h ↦ (key ?_).2 h⟩
-  have hs : (Function.support b).Countable := by
-    refine h.countable_support.mono fun x hx ↦ ?_
-    exact (Real.rpow_pos_of_pos (norm_pos_iff.2 hx) p).ne'
-  refine (measurable_const.measurable_of_countable_ne (f := fun _ ↦ (0 : ℂ))
-    (hs.mono fun x hx ↦ Ne.symm hx)).aestronglyMeasurable
+  rw [memLp_count_iff_memℓp ENNReal.ofReal_ne_top,
+    memℓp_gen_iff (by rwa [ENNReal.toReal_ofReal hp.le]), ENNReal.toReal_ofReal hp.le]
 
 /-! ### Dilations of sets -/
 
+/-- A dilation preserves the sets of measure zero. -/
 theorem volume_smul_eq_zero_iff (hc : c ≠ 0) (S : Set (E n)) :
     volume (c • S) = 0 ↔ volume S = 0 := by
   rw [Measure.addHaar_smul, mul_eq_zero, ENNReal.ofReal_eq_zero]
   exact or_iff_right (not_le.2 (abs_pos.2 (pow_ne_zero _ hc)))
 
-theorem frontier_smul_set (hc : c ≠ 0) (S : Set (E n)) : frontier (c • S) = c • frontier S :=
-  ((Homeomorph.smulOfNeZero c hc).image_frontier S).symm
-
-theorem isLocalEpigraph_smul (hc : 0 < c) (h : IsLocalEpigraph K) :
+/-- A dilation of a local epigraph is a local epigraph, in the same directions. -/
+private theorem isLocalEpigraph_smul (hc : 0 < c) (h : IsLocalEpigraph K) :
     IsLocalEpigraph (c • K) := by
   intro x₀ hx₀
-  rw [frontier_smul_set hc.ne', mem_smul_set_iff_inv_smul_mem₀ hc.ne'] at hx₀
+  rw [TauCeti.frontier_smul₀ hc.ne', mem_smul_set_iff_inv_smul_mem₀ hc.ne'] at hx₀
   obtain ⟨V, hV, ν, hν, A, hA, h1, h2⟩ := h _ hx₀
   have hVmem : c • V ∈ 𝓝 x₀ := by
     rw [← preimage_smul_inv₀ hc.ne']
@@ -197,18 +183,20 @@ theorem isLocalEpigraph_smul (hc : 0 < c) (h : IsLocalEpigraph K) :
     continuous_const.mul (hA.comp (continuous_const_smul _)), fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne'] at hx ⊢
     rw [h1 _ hx, (hiff x).1]
-  · rw [frontier_smul_set hc.ne', mem_smul_set_iff_inv_smul_mem₀ hc.ne']
+  · rw [TauCeti.frontier_smul₀ hc.ne', mem_smul_set_iff_inv_smul_mem₀ hc.ne']
     rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne'] at hx
     rw [h2 _ hx, (hiff x).2]
 
+/-- A dilation of a regular compact set is regular. -/
 theorem isRegularCompact_smul (hc : 0 < c) (h : IsRegularCompact K) :
     IsRegularCompact (c • K) :=
   ⟨h.isCompact.smul c, h.isConnected.image _ (continuous_const_smul c).continuousOn,
     isLocalEpigraph_smul hc h.isLocalEpigraph⟩
 
+/-- A dilation of a `C¹` domain is a `C¹` domain. -/
 theorem isC1Domain_smul (hc : c ≠ 0) (h : IsC1Domain K) : IsC1Domain (c • K) := by
   refine ⟨h.isCompact.smul c, h.nonempty.smul_set, fun x hx ↦ ?_⟩
-  rw [frontier_smul_set hc, mem_smul_set_iff_inv_smul_mem₀ hc] at hx
+  rw [TauCeti.frontier_smul₀ hc, mem_smul_set_iff_inv_smul_mem₀ hc] at hx
   obtain ⟨ρ, hρ, hρ0, hρK⟩ := h.exists_defining _ hx
   set L : E n →L[ℝ] E n := c⁻¹ • ContinuousLinearMap.id ℝ (E n)
   have hLx : ∀ y, L y = c⁻¹ • y := fun y ↦ rfl

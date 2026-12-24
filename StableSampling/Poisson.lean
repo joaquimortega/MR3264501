@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import StableSampling.Basic
+public import StableSampling.PlancherelPolya
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
 public import TauCeti.Algebra.Module.ZLattice.Summable
 public import TauCeti.Analysis.Fourier.FourierCharDeriv
@@ -55,6 +55,16 @@ theorem tsum_latticePt_eq (h : 𝓢(E n, ℂ)) (v : E n) :
   congr 2
   push_cast
   ring
+
+/-- The Poisson formula for `F`, read as a Fourier series: the series with coefficients
+`𝓕⁻F(k)` is the periodization of `F`. -/
+theorem tsum_fourierInv_latticePt_mul_fourierChar (F : 𝓢(E n, ℂ)) (ξ : E n) :
+    ∑' k : Fin n → ℤ, 𝓕⁻ (F : E n → ℂ) (latticePt k) * Real.fourierChar (-⟪latticePt k, ξ⟫) =
+      ∑' k : Fin n → ℤ, F (ξ + latticePt k) := by
+  rw [tsum_latticePt_eq F ξ, ← (Equiv.neg (Fin n → ℤ)).tsum_eq]
+  refine tsum_congr fun k ↦ ?_
+  rw [Equiv.neg_apply, latticePt_neg, Real.fourierInv_eq_fourier_neg, neg_neg, inner_neg_left,
+    neg_neg, real_inner_comm]
 
 /-- The values of a Schwartz function on a translate of `ℤⁿ` are absolutely summable. -/
 theorem summable_norm_latticePt (h : 𝓢(E n, ℂ)) (v : E n) :
@@ -326,13 +336,16 @@ private theorem apply_eq_of_eventuallyEq (T : 𝓢(E n, ℂ) →L[ℂ] ℂ)
 
 /-- **Lemma 2.2 (Poisson formula)**. Let `T` be a distribution with compact support, `χ` a test
 function equal to one near the support; the function `𝓕 T` is `x ↦ T (χ e^{-2πi⟪x, ·⟫})`. The
-periodic distribution `∑_k T(· - k)` has the Fourier coefficients `c(k) = 𝓕 T (k)`. -/
+periodic distribution `∑_k T(· - k)` has the Fourier coefficients `c(k) = 𝓕 T (k)`. Both series
+converge. -/
 theorem poisson_distribution (T : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact K)
     (hT : ∀ φ : 𝓢(E n, ℂ), Disjoint (tsupport φ) K → T φ = 0)
     (e : (Fin n → ℤ) → 𝓢(E n, ℂ))
     (he : ∀ k, ∀ᶠ ξ in 𝓝ˢ K, e k ξ = Real.fourierChar (-⟪latticePt k, ξ⟫)) (φ : 𝓢(E n, ℂ))
     (τ : (Fin n → ℤ) → 𝓢(E n, ℂ)) (hτ : ∀ k ξ, τ k ξ = φ (ξ + latticePt k)) :
-    ∑' k, T (τ k) = ∑' k, T (e k) * ∫ ξ, Real.fourierChar ⟪latticePt k, ξ⟫ * φ ξ := by
+    Summable (fun k ↦ T (τ k)) ∧
+      Summable (fun k ↦ T (e k) * ∫ ξ, Real.fourierChar ⟪latticePt k, ξ⟫ * φ ξ) ∧
+      ∑' k, T (τ k) = ∑' k, T (e k) * ∫ ξ, Real.fourierChar ⟪latticePt k, ξ⟫ * φ ξ := by
   obtain ⟨χ, hχc, -, hχ1⟩ := hK.exists_schwartzMap_cutoff isOpen_univ (subset_univ K)
   obtain ⟨R₀, hR₀⟩ := hχc.isCompact.isBounded.subset_closedBall 0
   set R := max R₀ 0
@@ -343,14 +356,11 @@ theorem poisson_distribution (T : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact 
   obtain ⟨G₂, hG₂, hx₂⟩ := exists_hasSum_cutoff_characters hR hχR φ
   have hG : G₁ = G₂ := by
     ext ξ
-    have hneg (k : Fin n → ℤ) : latticePt (-k) = -latticePt k := by
-      ext i
-      simp [latticePt]
     have hP : ∑' k, φ (ξ + latticePt k) =
         ∑' k : Fin n → ℤ, 𝓕 (φ : E n → ℂ) (-latticePt k) * character (latticePt k) ξ := by
       rw [tsum_latticePt_eq φ ξ, ← (Equiv.neg (Fin n → ℤ)).tsum_eq]
       refine tsum_congr fun k ↦ ?_
-      rw [Equiv.neg_apply, hneg, inner_neg_right, real_inner_comm, character]
+      rw [Equiv.neg_apply, latticePt_neg, inner_neg_right, real_inner_comm, character]
     rw [hx₁, hx₂, tsum_mul_left, hP, ← tsum_mul_left]
     exact tsum_congr fun k ↦ by ring
   have h₁ (k : Fin n → ℤ) : T (SchwartzMap.smulLeftCLM ℂ χ (τ k)) = T (τ k) := by
@@ -368,12 +378,14 @@ theorem poisson_distribution (T : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact 
     rw [Real.fourier_eq]
     refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
     simp only [inner_neg_right, neg_neg, Circle.smul_def, smul_eq_mul, real_inner_comm ξ]
-  have hA := (hG₁.mapL T).tsum_eq
-  have hB := (hG₂.mapL T).tsum_eq
+  have hA := hG₁.mapL T
+  have hB := hG₂.mapL T
   simp only [h₁] at hA
   simp only [map_smul, h₂, smul_eq_mul, h₃] at hB
-  rw [hA, hG, ← hB]
-  exact tsum_congr fun k ↦ mul_comm _ _
+  have hB' : HasSum (fun k ↦ T (e k) * ∫ ξ, Real.fourierChar ⟪latticePt k, ξ⟫ * φ ξ) (T G₂) := by
+    simp_rw [mul_comm (T (e _))]
+    exact hB
+  exact ⟨hA.summable, hB'.summable, by rw [hA.tsum_eq, hG, hB'.tsum_eq]⟩
 
 /-- The Poisson formula for the product of a function of `E_K^p` and the Fourier transform of a test
 function `φ`: the term `j` of the sum on the right is the pairing of `𝓕 f` and `φ(· - j)`. -/

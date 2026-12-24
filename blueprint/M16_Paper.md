@@ -17,3 +17,6 @@ Dictionary (private lemmas, first step): `ft f ξ = 𝓕f(ξ/κ)`; `invFt F x = 
 * `shannon_top` does not use `not_isSampling_top` (it only denies an inequality): the function is the difference of two characters, `2i sin(ω x)`, built from `HasSpectrumIn.modulate`.
 * `corollary_5_1_dim_one`: `{ξ | |ξ₀| ≤ π}` is the closed ball of `ℝ¹`, so `isC1Domain_closedBall` gives the first half.
 * `lemma_2_4_circle`: the function is `circleWave ((2π)⁻¹ • x)`.
+* `fourier_comp_inv_smul` holds for every `a` (it is Tau Ceti's `fourier_comp_smul`), the frontier of
+  a dilated set is `TauCeti.frontier_smul₀`, and `memLp_count_iff_summable` is a wrapper of Tau
+  Ceti's `memLp_count_iff_memℓp`.

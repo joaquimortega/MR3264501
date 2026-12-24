@@ -6,3 +6,10 @@ Depends on: M04; Tau Ceti `Analysis.Fourier.Multiplier.{Basic,Density,Duality,Af
 4. `exists_le_of_summable`: truncate `c` to finite sets `s_N`: `trigPoly c_N → ∑c_ke(-⟪k,·⟫)` uniformly, `m` is integrable (bounded, compact support), so `𝓕⁻(m trigPoly c_N) → 𝓕⁻(m…)` at every point; Fatou (`Lp.eLpNorm_lim_le_liminf_eLpNorm`) and `‖c_N‖_p ≤ ‖c‖_p`.
 5. (b) ⇒ (a). `χ_1,…,χ_M ∈ C_c^∞`, each with support in a ball of radius `1/8`, `∑χ_i = 1` near `supp m`. `f ∈ 𝓢`, `f_i = 𝓕⁻(χ_i𝓕f) ∈ 𝓢`, `F_i = χ_i𝓕f`. `m𝓕f = ∑mF_i`. `c_k = f_i(k)`: absolutely summable, `‖c‖_p ≤ C‖f_i‖_p ≤ C'‖f‖_p` (Lemma 2.1 for `K = supp χ_i`; `eLpNorm_conv_le`). Poisson: `G_i(ξ) = ∑_kf_i(k)e(-⟪k,ξ⟫) = ∑_lF_i(ξ+l)` [`h(x) = f_i(x)e(-⟪x,ξ⟫)`, `𝓕h(l) = F_i(l+ξ)`]. `χ̃_i ∈ C_c^∞` equal to one on the ball of radius `1/8` and with support in that of radius `1/4`: `mF_i = χ̃_i m G_i`. By 4 `‖𝓕⁻(mG_i)‖_p ≤ C‖c‖_p`, and `𝓕⁻(χ̃_i·mG_i) = 𝓕⁻(mG_i) ⋆ 𝓕⁻χ̃_i` (`eLpNorm_conv_le`).
    The paper takes cubes of side one, in the normalization with period `2π`.
+
+## Implementation notes
+
+* (b) ⇒ (a) of Lemma 3.1 uses a smooth partition of unity subordinate to balls of radius `1/8` (the paper takes cubes of side one, in the normalization with period `2π`), and the Poisson formula is applied to `χ 𝓕f` itself.
+* The local step is `IsPeriodicMultiplier.exists_le_of_local`, with `exists_eLpNorm_samples_le` (the coefficients) and `contDiffBump_mul_tsum_eq` (the Poisson formula, `tsum_fourierInv_latticePt_mul_fourierChar` in `Poisson`).
+* The duality `p ↔ q` goes through `TauCeti.eLpNorm_fourierInv_precomp_fourier_le`.
+* For `p > 2` the product of `m` with an element of `𝓕ℓ^p` has no meaning in general, so `IsPeriodicMultiplier` asks for the inequality on trigonometric polynomials.

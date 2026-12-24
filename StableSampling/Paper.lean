@@ -15,8 +15,7 @@ public import StableSampling.Normalization
 # The results of the paper, in its normalization
 
 The Fourier transform is `f̂ ξ = ∫ e^{-i⟪x, ξ⟫} f x dx`, the dual lattice of `ℤⁿ` is `2πℤⁿ`, and
-`1 < p < ∞` is a real number. The numbers are those of the paper; the corrections are explained in
-`NOTEBOOK.md`.
+`1 < p < ∞` is a real number. The numbers are those of the paper.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -68,7 +67,8 @@ def translate (K : Set (E n)) (k : Fin n → ℤ) : Set (E n) :=
 def IsFundamentalDomain (K : Set (E n)) : Prop :=
   volume (⋃ k, translate K k)ᶜ = 0 ∧ ∀ k, k ≠ 0 → volume (K ∩ translate K k) = 0
 
-/-- `m` is a multiplier of `𝓕L^p`, (3.2). -/
+/-- `m` is a multiplier of `𝓕L^p`, (3.2). The definition is meant for measurable and locally bounded
+`m`, as in all the statements below. -/
 def IsMultiplierFL (p : ℝ) (m : E n → ℂ) : Prop :=
   ∃ C : ℝ≥0, ∀ f : 𝓢(E n, ℂ),
     eLpNorm (invFt fun ξ ↦ m ξ * ft f ξ) (ENNReal.ofReal p) volume ≤
@@ -82,10 +82,13 @@ def IsIsomorphism (p : ℝ) (K Γ : Set (E n)) : Prop :=
 
 /-! ### The dictionary between the two normalizations -/
 
+/-- `2π ≠ 0`. -/
 private theorem two_pi_ne_zero' : (2 * Real.pi) ≠ 0 := Real.two_pi_pos.ne'
 
+/-- `(2π)⁻¹ ≠ 0`. -/
 private theorem inv_two_pi_ne_zero : (2 * Real.pi)⁻¹ ≠ 0 := inv_ne_zero two_pi_ne_zero'
 
+/-- The Fourier transform of the paper is that of Mathlib at the frequency `ξ / 2π`. -/
 private theorem ft_eq (f : E n → ℂ) (ξ : E n) : ft f ξ = 𝓕 f ((2 * Real.pi)⁻¹ • ξ) := by
   rw [ft, Real.fourier_eq']
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -96,9 +99,11 @@ private theorem ft_eq (f : E n → ℂ) (ξ : E n) : ft f ξ = 𝓕 f ((2 * Real
   push_cast
   ring_nf
 
+/-- At the frequency `2πξ` the transform of the paper is that of Mathlib. -/
 private theorem ft_smul (f : E n → ℂ) (ξ : E n) : ft f ((2 * Real.pi) • ξ) = 𝓕 f ξ := by
   rw [ft_eq, inv_smul_smul₀ two_pi_ne_zero']
 
+/-- The inverse transform of the paper is that of Mathlib applied to `F (2π·)`. -/
 private theorem invFt_eq (F : E n → ℂ) : invFt F = 𝓕⁻ fun ξ ↦ F ((2 * Real.pi) • ξ) := by
   funext x
   set G : E n → ℂ := fun ξ ↦ Complex.exp (Complex.I * (⟪x, ξ⟫ : ℝ)) * F ξ with hG
@@ -113,14 +118,17 @@ private theorem invFt_eq (F : E n → ℂ) : invFt F = 𝓕⁻ fun ξ ↦ F ((2 
     abs_of_pos (by positivity), Complex.real_smul]
   rfl
 
+/-- The transform of the paper of a test function is `(2π)ⁿ` times the Fourier transform of
+its dilation by `2π`. -/
 private theorem fourier_dilate_two_pi (ψ : 𝓢(E n, ℂ)) (x : E n) :
     ft ψ x = ((2 * Real.pi) ^ n : ℝ) *
       𝓕 (dilate (2 * Real.pi) two_pi_ne_zero' ψ : E n → ℂ) x := by
-  have h := fourier_comp_inv_smul (ψ : E n → ℂ) inv_two_pi_ne_zero x
+  have h := fourier_comp_inv_smul (ψ : E n → ℂ) (2 * Real.pi)⁻¹ x
   rw [inv_inv] at h
   rw [ft_eq, coe_dilate, h, abs_of_pos (by positivity), ← mul_assoc, ← Complex.ofReal_mul,
     ← mul_pow, mul_inv_cancel₀ two_pi_ne_zero', one_pow, Complex.ofReal_one, one_mul]
 
+/-- `E_K^p` is the space of functions with spectrum in `(2π)⁻¹K`. -/
 private theorem mem_EK_iff {q : ℝ≥0∞} {f : E n → ℂ} :
     f ∈ EK q K ↔ f ∈ PW q ((2 * Real.pi)⁻¹ • K) := by
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h φ hφ hd ↦ ?_,
@@ -134,7 +142,7 @@ private theorem mem_EK_iff {q : ℝ≥0∞} {f : E n → ℂ} :
     have h0 := h ψ (hasCompactSupport_dilate _ hφ) hd'
     have h1 : ∀ x, ft ψ x = ((2 * Real.pi) ^ n : ℝ) * 𝓕 (φ : E n → ℂ) x := by
       intro x
-      rw [ft_eq, hψ, coe_dilate, fourier_comp_inv_smul _ two_pi_ne_zero',
+      rw [ft_eq, hψ, coe_dilate, fourier_comp_inv_smul,
         abs_of_pos (by positivity), smul_inv_smul₀ two_pi_ne_zero']
     simp_rw [h1, mul_left_comm (f _)] at h0
     rw [integral_const_mul] at h0
@@ -149,6 +157,7 @@ private theorem mem_EK_iff {q : ℝ≥0∞} {f : E n → ℂ} :
     simp_rw [fourier_dilate_two_pi, mul_left_comm (f _)]
     rw [integral_const_mul, h0, mul_zero]
 
+/-- Stable sampling for `K` is sampling for `(2π)⁻¹K`. -/
 private theorem isStableSampling_iff (hp : 0 < p) {Γ : Set (E n)} :
     IsStableSampling p K Γ ↔ IsSampling (ENNReal.ofReal p) ((2 * Real.pi)⁻¹ • K) Γ := by
   rw [IsSampling, exists_le_mul_iff_rpow hp]
@@ -157,6 +166,8 @@ private theorem isStableSampling_iff (hp : 0 < p) {Γ : Set (E n)} :
   refine imp_congr_right fun hf ↦ ?_
   rw [lintegral_rpow_eq hf.1.aestronglyMeasurable hp, tsum_rpow_eq_sampleNorm hf.1 hp]
 
+/-- The restriction to `Γ` is bounded on `E_K^p` if and only if the sample norm is bounded by the
+`L^p` norm. -/
 private theorem restriction_bounded_iff (hp : 0 < p) {Γ : Set (E n)} :
     (∃ C : ℝ≥0, ∀ f ∈ EK (ENNReal.ofReal p) K,
       ∑' γ : Γ, ‖f γ‖ₑ ^ p ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p) ↔
@@ -169,6 +180,7 @@ private theorem restriction_bounded_iff (hp : 0 < p) {Γ : Set (E n)} :
   refine imp_congr_right fun hf ↦ ?_
   rw [lintegral_rpow_eq hf.1.aestronglyMeasurable hp, tsum_rpow_eq_sampleNorm hf.1 hp]
 
+/-- Stable interpolation for `K` is interpolation for `(2π)⁻¹K`. -/
 private theorem isStableInterpolation_iff (hp : 0 < p) {Γ : Set (E n)} :
     IsStableInterpolation p K Γ ↔
       IsInterpolating (ENNReal.ofReal p) ((2 * Real.pi)⁻¹ • K) Γ := by
@@ -176,6 +188,8 @@ private theorem isStableInterpolation_iff (hp : 0 < p) {Γ : Set (E n)} :
   rw [memLp_count_iff_summable hp]
   simp only [mem_EK_iff]
 
+/-- The complete interpolating sequences for `K` are those for `(2π)⁻¹K` in the normalization of
+Mathlib. -/
 private theorem isCompleteInterpolatingSeq_iff (hp : 0 < p) {Γ : Set (E n)} :
     IsCompleteInterpolatingSeq p K Γ ↔
       IsCompleteInterpolating (ENNReal.ofReal p) ((2 * Real.pi)⁻¹ • K) Γ := by
@@ -183,21 +197,25 @@ private theorem isCompleteInterpolatingSeq_iff (hp : 0 < p) {Γ : Set (E n)} :
   rw [memLp_count_iff_summable hp]
   simp only [mem_EK_iff]
 
+/-- The restriction to `Γ` is an isomorphism for `K` if and only if it is one for `(2π)⁻¹K`. -/
 private theorem isIsomorphism_iff (hp : 0 < p) {Γ : Set (E n)} :
     IsIsomorphism p K Γ ↔
       IsRestrictionIso (ENNReal.ofReal p) ((2 * Real.pi)⁻¹ • K) Γ :=
   and_congr (restriction_bounded_iff hp)
     (and_congr (isStableSampling_iff hp) (isStableInterpolation_iff hp))
 
+/-- `x` belongs to `K + 2πk` if and only if `x / 2π` belongs to `(2π)⁻¹K + k`. -/
 private theorem sub_latticePt_mem_iff (x : E n) (k : Fin n → ℤ) :
     (2 * Real.pi)⁻¹ • x - latticePt k ∈ (2 * Real.pi)⁻¹ • K ↔ x ∈ translate K k := by
   rw [mem_inv_smul_set_iff₀ two_pi_ne_zero', smul_sub, smul_inv_smul₀ two_pi_ne_zero']
   rfl
 
+/-- Membership is preserved by the dilation by `(2π)⁻¹`. -/
 private theorem inv_two_pi_smul_mem_iff (x : E n) :
     (2 * Real.pi)⁻¹ • x ∈ (2 * Real.pi)⁻¹ • K ↔ x ∈ K :=
   smul_mem_smul_set_iff₀ inv_two_pi_ne_zero _ _
 
+/-- `K` and `K + 2πk` overlap in a null set if and only if `(2π)⁻¹K` and its translate by `k` do. -/
 private theorem volume_inter_translate_eq_zero_iff (k : Fin n → ℤ) :
     volume (K ∩ translate K k) = 0 ↔
       volume {x | x ∈ (2 * Real.pi)⁻¹ • K ∧ x - latticePt k ∈ (2 * Real.pi)⁻¹ • K} = 0 := by
@@ -210,6 +228,7 @@ private theorem volume_inter_translate_eq_zero_iff (k : Fin n → ℤ) :
     rw [inv_two_pi_smul_mem_iff, sub_latticePt_mem_iff]
   rw [h, volume_smul_eq_zero_iff two_pi_ne_zero']
 
+/-- `K` is a fundamental domain for `2πℤⁿ` if and only if `(2π)⁻¹K` is one for `ℤⁿ`. -/
 private theorem isFundamentalDomain_iff :
     IsFundamentalDomain K ↔ IsFundDomain ((2 * Real.pi)⁻¹ • K) := by
   refine and_congr ?_ (forall₂_congr fun k _ ↦ volume_inter_translate_eq_zero_iff k)
@@ -222,6 +241,8 @@ private theorem isFundamentalDomain_iff :
     simp only [mem_iUnion, sub_latticePt_mem_iff]
   rw [h, volume_smul_eq_zero_iff two_pi_ne_zero', ae_iff]
 
+/-- `m` is a multiplier in the normalization of the paper if and only if `m (2π·)` is one in that of
+Mathlib. -/
 private theorem isMultiplierFL_iff {m : E n → ℂ} :
     IsMultiplierFL p m ↔
       StableSampling.IsMultiplier (ENNReal.ofReal p) fun ξ ↦ m ((2 * Real.pi) • ξ) := by
@@ -230,6 +251,7 @@ private theorem isMultiplierFL_iff {m : E n → ℂ} :
     simp only [invFt_eq, ft_smul]
   simp only [IsMultiplierFL, StableSampling.IsMultiplier, h]
 
+/-- The dilation by `2π` of the indicator of `K` is the indicator of `(2π)⁻¹K`. -/
 private theorem indicator_two_pi_smul :
     (fun ξ : E n ↦ K.indicator (1 : E n → ℂ) ((2 * Real.pi) • ξ)) =
       chi ((2 * Real.pi)⁻¹ • K) := by
@@ -240,22 +262,27 @@ private theorem indicator_two_pi_smul :
   · rw [chi, indicator_of_mem h, indicator_of_mem (this.2 h), Pi.one_apply, Pi.one_apply]
   · rw [chi, indicator_of_notMem h, indicator_of_notMem (mt this.1 h)]
 
+/-- The indicator of `K` is a multiplier if and only if that of `(2π)⁻¹K` is. -/
 private theorem isMultiplierFL_indicator_iff :
     IsMultiplierFL p (K.indicator 1) ↔
       StableSampling.IsMultiplier (ENNReal.ofReal p) (chi ((2 * Real.pi)⁻¹ • K)) := by
   rw [isMultiplierFL_iff, indicator_two_pi_smul]
 
+/-- The exponent `p > 1`, as an extended number. -/
 private theorem one_lt_ofReal (hp : 1 < p) : 1 < ENNReal.ofReal p :=
   ENNReal.one_lt_ofReal.2 hp
 
+/-- The exponent `p > 1` is at least one, as an extended number. -/
 private theorem one_le_ofReal (hp : 1 < p) : 1 ≤ ENNReal.ofReal p := (one_lt_ofReal hp).le
 
+/-- The exponent `p ≠ 2`, as an extended number. -/
 private theorem ofReal_ne_two (hp : 1 < p) (hp2 : p ≠ 2) : ENNReal.ofReal p ≠ 2 := by
   intro h
   have := congrArg ENNReal.toReal h
   rw [ENNReal.toReal_ofReal (zero_le_one.trans hp.le), ENNReal.toReal_ofNat] at this
   exact hp2 this
 
+/-- The change of variables `ξ ↦ 2πξ` in an integral against a character of the lattice. -/
 private theorem integral_exp_latticePt (k : Fin n → ℤ) (g : E n → ℂ) :
     ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * g ξ =
       ((2 * Real.pi) ^ n : ℝ) *
@@ -270,8 +297,14 @@ private theorem integral_exp_latticePt (k : Fin n → ℤ) (g : E n → ℂ) :
     abs_of_pos (by positivity), Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
     mul_inv_cancel₀ (pow_ne_zero _ two_pi_ne_zero'), Complex.ofReal_one, one_mul]
 
+/-- A Riemann integrable set stays so after the dilation by `(2π)⁻¹`. -/
+private theorem volume_frontier_inv_two_pi_smul (hb : volume (frontier K) = 0) :
+    volume (frontier ((2 * Real.pi)⁻¹ • K)) = 0 := by
+  rwa [TauCeti.frontier_smul₀ inv_two_pi_ne_zero, volume_smul_eq_zero_iff inv_two_pi_ne_zero]
+
 /-! ### Dilations of the sampling properties -/
 
+/-- The sample norm on a dilated set is that of the dilated function on the set. -/
 private theorem sampleNorm_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {Λ : Set (E n)}
     {f : E n → ℂ} (hf : Continuous f) :
     sampleNorm (ENNReal.ofReal p) (a • Λ) f =
@@ -282,6 +315,7 @@ private theorem sampleNorm_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {Λ : Set 
     ← tsum_rpow_eq_sampleNorm (f := fun x ↦ f (a • x)) (hf.comp (continuous_const_smul a)) hp]
   exact tsum_image (fun x ↦ ‖f x‖ₑ ^ p) (smul_right_injective (E n) ha).injOn
 
+/-- Interpolation is preserved when the spectrum and the set are dilated by inverse factors. -/
 private theorem isInterpolating_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {L Λ : Set (E n)}
     (h : IsInterpolating (ENNReal.ofReal p) L Λ) :
     IsInterpolating (ENNReal.ofReal p) (a⁻¹ • L) (a • Λ) := by
@@ -298,6 +332,8 @@ private theorem isInterpolating_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {L Λ
   simp only [this, inv_smul_smul₀ ha]
   exact hgb l
 
+/-- The isomorphism property is preserved when the spectrum and the set are dilated by inverse
+factors. -/
 private theorem isRestrictionIso_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {L Λ : Set (E n)}
     (h : IsRestrictionIso (ENNReal.ofReal p) L Λ) :
     IsRestrictionIso (ENNReal.ofReal p) (a⁻¹ • L) (a • Λ) := by
@@ -317,6 +353,7 @@ private theorem isRestrictionIso_smul (hp : 0 < p) {a : ℝ} (ha : a ≠ 0) {L �
     simp only [smul_inv_smul₀ ha] at h1
     exact h1.trans (mul_le_mul_right (hD _ (hmem f hf)) _)
 
+/-- The dilation by `(2π)⁻¹` of the cube `[-ω, ω]ⁿ` is the unit cube dilated by `ω / π`. -/
 private theorem inv_two_pi_smul_box {ω : ℝ} (hω : 0 < ω) :
     (2 * Real.pi)⁻¹ • {ξ : E n | ∀ i, |ξ i| ≤ ω} = (Real.pi / ω)⁻¹ • cube n := by
   have ha : (Real.pi / ω)⁻¹ ≠ 0 := by positivity
@@ -328,6 +365,7 @@ private theorem inv_two_pi_smul_box {ω : ℝ} (hω : 0 < ω) :
   rw [div_mul_eq_mul_div, div_le_iff₀ hω]
   constructor <;> intro h <;> linarith
 
+/-- In dimension one the cube is described by its only coordinate. -/
 private theorem box_one (ω : ℝ) :
     {ξ : E 1 | |ξ 0| ≤ ω} = {ξ : E 1 | ∀ i, |ξ i| ≤ ω} := by
   ext x
@@ -354,15 +392,18 @@ theorem lemma_2_1_top {f : E n → ℂ} (hf : f ∈ EK ∞ K) (x : E n) :
 
 /-- **Lemma 2.2 (Poisson formula)**: the distribution `G = ∑ F(· - 2πk)` has the Fourier
 coefficients `(2π)⁻ⁿ F̂(k)`. Here `F̂(k) = F(e_k)`, where `e_k` is a test function equal to
-`e^{-i⟪k, ·⟫}` near the support of `F`. -/
+`e^{-i⟪k, ·⟫}` near the support of `F`. Both series converge. -/
 theorem lemma_2_2 (F : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact K)
     (hF : ∀ φ : 𝓢(E n, ℂ), Disjoint (tsupport φ) K → F φ = 0)
     (e : (Fin n → ℤ) → 𝓢(E n, ℂ))
     (he : ∀ k, ∀ᶠ ξ in 𝓝ˢ K, e k ξ = Complex.exp (-Complex.I * (⟪latticePt k, ξ⟫ : ℝ)))
     (φ : 𝓢(E n, ℂ)) (τ : (Fin n → ℤ) → 𝓢(E n, ℂ))
     (hτ : ∀ k ξ, τ k ξ = φ (ξ + (2 * Real.pi) • latticePt k)) :
-    ∑' k, F (τ k) = ∑' k, (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
-      ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ := by
+    Summable (fun k ↦ F (τ k)) ∧
+      Summable (fun k ↦ (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
+        ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ) ∧
+      ∑' k, F (τ k) = ∑' k, (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
+        ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ := by
   set T : 𝓢(E n, ℂ) →L[ℂ] ℂ := F.comp (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
     (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := E n)
       (Units.mk0 (2 * Real.pi)⁻¹ inv_two_pi_ne_zero)))
@@ -396,22 +437,28 @@ theorem lemma_2_2 (F : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact K)
     (fun k ↦ dilate (2 * Real.pi) two_pi_ne_zero' (τ k)) (fun k ξ ↦ by
       rw [dilate_apply, dilate_apply, hτ, smul_add])
   simp only [hTa, hcancel, dilate_apply] at h
-  rw [h]
-  refine tsum_congr fun k ↦ ?_
-  rw [integral_exp_latticePt]
-  have : (((2 * Real.pi) ^ n : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast pow_ne_zero n two_pi_ne_zero'
-  rw [Complex.ofReal_inv]
-  field_simp
+  have ht (k : Fin n → ℤ) : F (e k) *
+      ∫ ξ, (Real.fourierChar ⟪latticePt k, ξ⟫ : ℂ) * φ ((2 * Real.pi) • ξ) =
+        (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
+          ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ := by
+    rw [integral_exp_latticePt]
+    have : (((2 * Real.pi) ^ n : ℝ) : ℂ) ≠ 0 := by
+      exact_mod_cast pow_ne_zero n two_pi_ne_zero'
+    rw [Complex.ofReal_inv]
+    field_simp
+  exact ⟨h.1, (summable_congr ht).1 h.2.1, h.2.2.trans (tsum_congr ht)⟩
 
 /-- **Lemma 2.3**: if `F = ∑ c(k) e^{i⟪k, ·⟫}` with `c ∈ ℓ^p`, then `φ F` is the Fourier transform
-of a function `u` with `‖u‖_p ≤ C ‖c‖_p`. -/
+of a function `u` with `‖u‖_p ≤ C ‖c‖_p`. The series converges as a distribution. -/
 theorem lemma_2_3 (hp : 1 ≤ p) (φ : 𝓢(E n, ℂ)) :
     ∃ C : ℝ≥0, ∀ c : (Fin n → ℤ) → ℂ, Summable (fun k ↦ ‖c k‖ ^ p) →
       ∃ u : E n → ℂ, MemLp u (ENNReal.ofReal p) volume ∧
         ∫⁻ x, ‖u x‖ₑ ^ p ≤ C * ∑' k, ‖c k‖ₑ ^ p ∧
-        ∀ ψ : 𝓢(E n, ℂ), ∫ x, u x * ft ψ x =
-          ∑' k, c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ) := by
+        ∀ ψ : 𝓢(E n, ℂ),
+          Summable (fun k ↦
+            c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ)) ∧
+          ∫ x, u x * ft ψ x =
+            ∑' k, c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ) := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hp1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
   set θ : 𝓢(E n, ℂ) := 𝓕⁻ (dilate (2 * Real.pi) two_pi_ne_zero' φ) with hθ
@@ -426,7 +473,7 @@ theorem lemma_2_3 (hp : 1 ≤ p) (φ : 𝓢(E n, ℂ)) :
   have hu : MemLp (synth θ c') (ENNReal.ofReal p) volume :=
     (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp0).ne').2
       (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hmem.eLpNorm_lt_top))
-  refine ⟨synth θ c', hu, ?_, fun ψ ↦ ?_⟩
+  refine ⟨synth θ c', hu, ?_, fun ψ ↦ ⟨?_, ?_⟩⟩
   · have h1 : ∫⁻ k, ‖c' k‖ₑ ^ p ∂Measure.count = ∑' k, ‖c k‖ₑ ^ p := by
       rw [lintegral_count]
       exact (Equiv.neg (Fin n → ℤ)).tsum_eq fun k ↦ ‖c k‖ₑ ^ p
@@ -434,6 +481,21 @@ theorem lemma_2_3 (hp : 1 ≤ p) (φ : 𝓢(E n, ℂ)) :
       lintegral_rpow_eq hmem.aestronglyMeasurable hp0,
       ENNReal.coe_rpow_of_nonneg _ hp0.le, ← ENNReal.mul_rpow_of_nonneg _ _ hp0.le]
     exact ENNReal.rpow_le_rpow hle hp0.le
+  · set ψ' : 𝓢(E n, ℂ) :=
+      dilate (2 * Real.pi) two_pi_ne_zero' (SchwartzMap.smulLeftCLM ℂ φ ψ) with hψ'
+    have h := (summable_mul_fourier_latticePt hp1 hmem ψ').mul_left (((2 * Real.pi) ^ n : ℝ) : ℂ)
+    rw [← (Equiv.neg (Fin n → ℤ)).summable_iff] at h
+    refine (summable_congr fun k ↦ ?_).1 h
+    have h1 : 𝓕 (ψ' : E n → ℂ) (latticePt (-k)) = ∫ ξ, (Real.fourierChar ⟪latticePt k, ξ⟫ : ℂ) *
+        (φ ((2 * Real.pi) • ξ) * ψ ((2 * Real.pi) • ξ)) := by
+      rw [Real.fourier_eq]
+      refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+      simp only [latticePt_neg, inner_neg_right, neg_neg, Circle.smul_def, smul_eq_mul, hψ',
+        dilate_apply, SchwartzMap.smulLeftCLM_apply_apply φ.hasTemperateGrowth,
+        real_inner_comm ξ]
+    simp only [Function.comp_apply, Equiv.neg_apply, hc', neg_neg]
+    rw [h1, integral_exp_latticePt]
+    ring
   · simp_rw [fourier_dilate_two_pi ψ, mul_left_comm (synth θ c' _)]
     rw [integral_const_mul, integral_synth_mul_fourier hp1 θ hmem, ← tsum_mul_left]
     rw [← (Equiv.neg (Fin n → ℤ)).tsum_eq]
@@ -480,9 +542,8 @@ theorem lemma_2_5_a (hp : 1 < p) (hK : IsCompact K) (hb : volume (frontier K) = 
     (h : IsStableSampling p K (lattice n)) {k : Fin n → ℤ} (hk : k ≠ 0) :
     volume (K ∩ translate K k) = 0 := by
   rw [volume_inter_translate_eq_zero_iff]
-  refine volume_inter_eq_zero_of_isSampling (one_le_ofReal hp) (hK.smul _) ?_
-    ((isStableSampling_iff (zero_lt_one.trans hp)).1 h) hk
-  rwa [frontier_smul_set inv_two_pi_ne_zero, volume_smul_eq_zero_iff inv_two_pi_ne_zero]
+  refine volume_inter_eq_zero_of_isSampling (one_le_ofReal hp) (hK.smul _)
+    (volume_frontier_inv_two_pi_smul hb) ((isStableSampling_iff (zero_lt_one.trans hp)).1 h) hk
 
 /-- **Lemma 2.5 (b)**. -/
 theorem lemma_2_5_b (hp : 1 < p) (hK : IsCompact K)
@@ -540,11 +601,10 @@ theorem isFundamentalDomain_of_isIsomorphism (hp : 1 < p) (hK : IsCompact K)
     (hb : volume (frontier K) = 0) (h : IsIsomorphism p K (lattice n)) :
     IsFundamentalDomain K := by
   rw [isFundamentalDomain_iff]
-  refine isFundDomain_of_isRestrictionIso (one_le_ofReal hp) (hK.smul _) ?_
-    ((isIsomorphism_iff (zero_lt_one.trans hp)).1 h)
-  rwa [frontier_smul_set inv_two_pi_ne_zero, volume_smul_eq_zero_iff inv_two_pi_ne_zero]
+  refine isFundDomain_of_isRestrictionIso (one_le_ofReal hp) (hK.smul _)
+    (volume_frontier_inv_two_pi_smul hb) ((isIsomorphism_iff (zero_lt_one.trans hp)).1 h)
 
-/-- A multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
+/-- A bounded multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
 theorem isMultiplierFL_conjExponent {q : ℝ} (hpq : p.HolderConjugate q) {m : E n → ℂ}
     (hm : Measurable m) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplierFL p m) :
     IsMultiplierFL q m := by
@@ -592,9 +652,7 @@ theorem lemma_3_1 (hp : 1 < p) {m : E n → ℂ} (hm : Measurable m) {B : ℝ}
       rw [norm_mul, Circle.norm_coe, mul_one]
     have hi : Integrable fun ξ ↦ m' ξ * trigPoly c ξ :=
       hint.mul_bdd htc.aestronglyMeasurable (.of_forall hbd)
-    rw [Real.fourierInv_eq_fourier_comp_neg]
-    exact ((Measure.measurePreserving_neg volume).integrable_comp_of_integrable
-      hi).continuous_fourier
+    exact hi.continuous_fourierInv
   rw [isMultiplierFL_iff, isMultiplier_iff_isPeriodicMultiplier (one_le_ofReal hp) hm'm hB' hc',
     IsPeriodicMultiplier, exists_le_mul_iff_rpow (s := univ) hp0 |>.trans Iff.rfl |> fun h ↦
       show (∃ C : ℝ≥0, ∀ c : (Fin n → ℤ) →₀ ℂ,
@@ -642,7 +700,7 @@ theorem theorem_3_1 (hp : 1 < p) (hK : IsRegularCompact K) (hf : IsFundamentalDo
     fun h ↦ h.isSampling hp1 htop hK'.isCompact hK'.isLocalEpigraph hf',
     fun h ↦ h.isInterpolating hp1 htop hK'.isCompact hf', fun h2 h ↦ ?_, fun h2 h ↦ ?_⟩
   · exact h.isMultiplier (by simpa using ENNReal.ofReal_le_ofReal h2) hK'.isCompact hf'
-  · exact h.isMultiplier hp1 (by simpa using ENNReal.ofReal_le_ofReal h2) hK'.isCompact hf' 
+  · exact h.isMultiplier hp1 (by simpa using ENNReal.ofReal_le_ofReal h2) hK'.isCompact hf'
 
 /-- The theorem of Shannon in `L^p` (Introduction), for the cube `[-ω, ω]ⁿ` and `h = π / ω`: the map
 `f ↦ (f(hk))` is an isomorphism for `1 < p < ∞`. -/
@@ -797,7 +855,7 @@ theorem shannon_one {ω : ℝ} (hω : 0 < ω) :
   have hh : 0 < Real.pi / ω := div_pos Real.pi_pos hω
   have h' := isInterpolating_smul one_pos (inv_ne_zero hh.ne') h
   rw [inv_inv, smul_inv_smul₀ hh.ne', inv_smul_smul₀ hh.ne', ENNReal.ofReal_one] at h'
-  exact not_isInterpolating_one h' 
+  exact not_isInterpolating_one h'
 
 /-- **Fefferman's theorem** [1]: the indicator function of a ball is not a multiplier of `𝓕L^p` if
 `n ≥ 2` and `p ≠ 2`. -/
@@ -813,6 +871,7 @@ def feffermanSet : Set (E 2) :=
   ({x | x 0 ∈ Icc (0 : ℝ) (2 * Real.pi) ∧ x 1 ∈ Icc (0 : ℝ) (2 * Real.pi)} ∪
     Metric.closedBall !₂[Real.pi, 0] Real.pi) \ Metric.ball !₂[Real.pi, 2 * Real.pi] Real.pi
 
+/-- `(2π)⁻¹` times the set of the paper is the set of Section 4 in the normalization of Mathlib. -/
 private theorem inv_two_pi_smul_feffermanSet :
     (2 * Real.pi)⁻¹ • feffermanSet = exampleSet := by
   have hn : ‖(2 * Real.pi)⁻¹‖ = (2 * Real.pi)⁻¹ :=
@@ -850,7 +909,7 @@ theorem section_4 (hp : 1 < p) (hp2 : p ≠ 2) :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [h']
     exact isCompact_exampleSet.smul _
-  · rw [h', frontier_smul_set two_pi_ne_zero', volume_smul_eq_zero_iff two_pi_ne_zero']
+  · rw [h', TauCeti.frontier_smul₀ two_pi_ne_zero', volume_smul_eq_zero_iff two_pi_ne_zero']
     exact volume_frontier_exampleSet
   · rw [isFundamentalDomain_iff, h]
     exact isFundDomain_exampleSet
@@ -878,7 +937,7 @@ theorem isIsomorphism_of_isCompleteInterpolatingSeq (hp : 1 < p) (hK : IsCompact
   have hsep := h'.isSeparatedFor (one_le_ofReal hp) ENNReal.ofReal_ne_top (hK.smul _)
   exact ⟨hsep, (isIsomorphism_iff hp0).2
     ⟨exists_sampleNorm_le (one_le_ofReal hp) (hK.smul _) hsep,
-      h'.isSampling (one_le_ofReal hp) ENNReal.ofReal_ne_top (hK.smul _), h'.isInterpolating⟩⟩
+      h'.isSampling (one_le_ofReal hp) (hK.smul _), h'.isInterpolating⟩⟩
 
 /-- **Theorem 5.1**, corrected: `K` is any compact set if `p ≥ 2`; for `p < 2` its boundary has
 measure zero. -/
@@ -888,8 +947,8 @@ theorem theorem_5_1 (hp : 1 < p) (hK : IsCompact K) (hb : 2 ≤ p ∨ volume (fr
   have h' := (isCompleteInterpolatingSeq_iff (zero_lt_one.trans hp)).1 h
   rw [isMultiplierFL_indicator_iff]
   refine h'.isMultiplier (one_lt_ofReal hp) ENNReal.ofReal_ne_top (hK.smul _) ?_
-  refine hb.imp (fun h2 ↦ by simpa using ENNReal.ofReal_le_ofReal h2) fun h0 ↦ ?_
-  rwa [frontier_smul_set inv_two_pi_ne_zero, volume_smul_eq_zero_iff inv_two_pi_ne_zero]
+  exact hb.imp (fun h2 ↦ by simpa using ENNReal.ofReal_le_ofReal h2)
+    volume_frontier_inv_two_pi_smul
 
 /-- **Corollary 5.1**, corrected: `n ≥ 2` and `K` is not empty. Class `C¹` is enough. -/
 theorem corollary_5_1 (hn : 2 ≤ n) (hK : IsC1Domain K) (hp : 1 < p) (hp2 : p ≠ 2) :

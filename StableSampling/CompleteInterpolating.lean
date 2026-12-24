@@ -30,12 +30,12 @@ namespace StableSampling
 
 variable {n : ℕ} {p q : ℝ≥0∞} {K Λ : Set (E n)}
 
-open Section5
-
+/-- The class in `L^p` of a Schwartz function is represented by the function. -/
 private theorem coeFn_toLp_schwartz [Fact (1 ≤ p)] (g : 𝓢(E n, ℂ)) :
     (g.toLp p volume : Lp ℂ p (volume : Measure (E n))) =ᵐ[volume] g :=
   g.coeFn_toLp (zero_lt_one.trans_le Fact.out).ne' volume
 
+/-- The two ways to take the class of a Schwartz function in `L^p` agree. -/
 private theorem toLp_schwartz_eq [Fact (1 ≤ p)] (g : 𝓢(E n, ℂ)) (hg : MemLp g p) :
     g.toLp p volume = hg.toLp g :=
   Lp.ext ((coeFn_toLp_schwartz g).trans hg.coeFn_toLp.symm)
@@ -43,18 +43,17 @@ private theorem toLp_schwartz_eq [Fact (1 ≤ p)] (g : 𝓢(E n, ℂ)) (hg : Mem
 /-! ### Commutation with convolutions -/
 
 /-- The reflection `θ (-·)` of a Schwartz function. -/
-def reflectSchwartz (θ : 𝓢(E n, ℂ)) : 𝓢(E n, ℂ) :=
-  SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-    (LinearIsometryEquiv.neg ℝ (E := E n)).toContinuousLinearEquiv θ
+private abbrev reflectSchwartz (θ : 𝓢(E n, ℂ)) : 𝓢(E n, ℂ) :=
+  SchwartzMap.reflectTranslateCLM ℂ 0 θ
 
 /-- The values of the reflection. -/
-theorem coe_reflectSchwartz (θ : 𝓢(E n, ℂ)) :
+private theorem coe_reflectSchwartz (θ : 𝓢(E n, ℂ)) :
     (reflectSchwartz θ : E n → ℂ) = fun x ↦ θ (-x) := by
   funext x
-  simp [reflectSchwartz, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+  simp
 
 /-- `conv` only depends on the class of the function. -/
-theorem conv_congr_ae {f g : E n → ℂ} (h : f =ᵐ[volume] g) (θ : 𝓢(E n, ℂ)) :
+private theorem conv_congr_ae {f g : E n → ℂ} (h : f =ᵐ[volume] g) (θ : 𝓢(E n, ℂ)) :
     conv f θ = conv g θ := by
   funext x
   refine integral_congr_ae ?_
@@ -269,15 +268,6 @@ private theorem exists_split (hK : IsClosed K) (F : 𝓢(E n, ℂ)) (hF : HasCom
   rw [h2]
   exact hF.mono (by rw [support_indicator]; exact inter_subset_right)
 
-/-- The bound of a bilinear form, in terms of the extended norms. -/
-private theorem eNorm_apply₂_le [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (B : Lp ℂ p (volume : Measure (E n)) →L[ℂ] Lp ℂ q (volume : Measure (E n)) →L[ℂ] ℂ)
-    (f : Lp ℂ p (volume : Measure (E n))) (g : Lp ℂ q (volume : Measure (E n))) :
-    ‖B f g‖ₑ ≤ ‖B‖₊ * ‖f‖ₑ * ‖g‖ₑ := by
-  have h : ‖B f g‖₊ ≤ ‖B‖₊ * ‖f‖₊ * ‖g‖₊ := B.le_opNorm₂ f g
-  simp only [eNorm_eq_nnNorm]
-  exact_mod_cast h
-
 /-- If `B f` is the pairing with `h ∈ L^p` on the test functions, then `‖h‖_p` is bounded. -/
 private theorem eLpNorm_le_of_apply_eq [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
     (hp' : p ≠ ∞) (hq' : q ≠ ∞)
@@ -302,11 +292,11 @@ private theorem eLpNorm_le_of_apply_eq [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.Hold
     filter_upwards [hh.coeFn_toLp, hs.coeFn_toLp] with x h1 h2
     rw [h1, h2]
   rw [h1]
-  refine (eNorm_apply₂_le B _ _).trans_eq ?_
+  refine (B.le_opENorm₂ _ _).trans_eq ?_
   rw [Lp.eNorm_toLp hs]
+  rfl
 
-/-- The inverse Fourier transform of a function that vanishes off `K` and is a `L¹ ∩ L²`
-function has its spectrum in `K`, and it belongs to `L²`. -/
+/-- The inverse Fourier integral of a function of `L¹ ∩ L²` belongs to `L²`. -/
 private theorem memLp_two_fourierInv {v : E n → ℂ} (hv : Integrable v) (hv2 : MemLp v 2) :
     MemLp (𝓕⁻ v) 2 := by
   refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ?_
@@ -404,7 +394,7 @@ private theorem eLpNorm_fourierInv_indicator_le_of_two_le [Fact (1 ≤ p)] [Fact
     have hlim : Tendsto (fun j ↦ (hWp j).toLp _) atTop (𝓝 (h2.toLp _)) := by
       refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hWp _ h2).2 ?_
       have i (j : ℕ) : Integrable (⇑(W j) - v₂) := (W j).integrable.sub i2
-      refine (tendsto_eLpNorm_fourierInv hp2 hp' i
+      refine (tendsto_eLpNorm_fourierInv_zero hp2 hp' i
         (fun j ↦ ((W j).memLp 2 two_ne_zero).sub m2) hW1 hW2).congr fun j ↦ ?_
       rw [(W j).integrable.fourierInv_sub i2]
     have h3 := ((B.flip (g.toLp q volume)).continuous.tendsto _).comp hlim
@@ -438,7 +428,7 @@ private theorem tendsto_eLpNorm_fourier_schwartz {r : ℝ≥0∞} (hr : 2 ≤ r)
     ((W j - w).memLp 2 two_ne_zero).comp_measurePreserving hneg
   have hn (t : ℝ≥0∞) (j : ℕ) : eLpNorm (d j) t volume = eLpNorm (⇑(W j) - ⇑w) t volume :=
     eLpNorm_comp_measurePreserving (W j - w).continuous.aestronglyMeasurable hneg
-  refine (tendsto_eLpNorm_fourierInv hr hr' i m (by simpa only [hn] using h1)
+  refine (tendsto_eLpNorm_fourierInv_zero hr hr' i m (by simpa only [hn] using h1)
     (by simpa only [hn] using h2)).congr fun j ↦ ?_
   have : 𝓕⁻ (d j) = 𝓕 ((W j - w : 𝓢(E n, ℂ)) : E n → ℂ) := by
     rw [Real.fourierInv_eq_fourier_comp_neg]
@@ -585,15 +575,16 @@ private theorem eLpNorm_fourierInv_indicator_le_of_le_two [Fact (1 ≤ p)] [Fact
   have h8 (z : ℂ) : ‖star z‖ₑ = ‖z‖ₑ := by
     rw [← ofReal_norm, norm_star, ofReal_norm]
   rw [h7, h8, ← h6]
-  refine (eNorm_apply₂_le B _ _).trans_eq ?_
+  refine (B.le_opENorm₂ _ _).trans_eq ?_
   rw [Lp.eNorm_toLp (hsm q), eLpNorm_star]
+  rfl
 
 /-- The interpolation operator is bounded. -/
-theorem IsCompleteInterpolating.isSampling (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
+theorem IsCompleteInterpolating.isSampling (hp : 1 ≤ p) (hK : IsCompact K)
     (h : IsCompleteInterpolating p K Λ) : IsSampling p K Λ := by
   have : Fact (1 ≤ p) := ⟨hp⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hp' hK
+  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hK
   refine ⟨max ‖S‖₊ 1, fun f hf ↦ ?_⟩
   by_cases htop : sampleNorm p Λ f = ∞
   · rw [htop, ENNReal.mul_top]
@@ -611,14 +602,10 @@ theorem IsCompleteInterpolating.isSampling (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK 
   rw [Lp.eNorm_toLp ha]
   exact mul_le_mul_left (ENNReal.coe_le_coe.2 (le_max_left _ _)) _
 
+/-- A complete interpolating sequence is a set of interpolation. -/
 theorem IsCompleteInterpolating.isInterpolating (h : IsCompleteInterpolating p K Λ) :
-    IsInterpolating p K Λ := by
-  exact fun a ha ↦ (h a ha).exists
-
-/-- A complete interpolating sequence is separated. -/
-theorem IsCompleteInterpolating.isSeparatedFor (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
-    (h : IsCompleteInterpolating p K Λ) : IsSeparatedFor dist Λ := by
-  exact h.isSeparatedFor_aux hp hp' hK
+    IsInterpolating p K Λ :=
+  fun a ha ↦ (h a ha).exists
 
 /-- The average of the conjugates of the interpolation operator by the translations, in the limit: a
 bounded bilinear form, invariant by translations. It represents an operator from `L^p` to `E_K^p`

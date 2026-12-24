@@ -32,26 +32,8 @@ theorem HasSpectrumIn.congr_ae {f g : E n → ℂ} (h : HasSpectrumIn f K) (he :
   filter_upwards [he] with x hx
   rw [hx]
 
-/-- A value of a function on a countable or uncountable set is bounded by its `ℓ^p` norm. -/
-private theorem eNorm_apply_le_eLpNorm_count {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (hp : p ≠ 0) (hp' : p ≠ ∞) (a : α → ℂ) (x : α) :
-    ‖a x‖ₑ ≤ eLpNorm a p Measure.count := by
-  by_cases ha : AEStronglyMeasurable a Measure.count
-  swap
-  · rw [eLpNorm_of_not_aestronglyMeasurable ha]
-    exact le_top
-  have h : eLpNorm (({x} : Set α).indicator fun _ ↦ a x) p Measure.count = ‖a x‖ₑ := by
-    rw [eLpNorm_indicator_const (measurableSet_singleton x).nullMeasurableSet hp hp',
-      Measure.count_singleton,
-      ENNReal.one_rpow, mul_one]
-  have h' : (({x} : Set α).indicator fun _ ↦ a x) = ({x} : Set α).indicator a := by
-    funext y
-    by_cases hy : y = x <;> simp [hy]
-  rw [← h, h']
-  exact eLpNorm_indicator_le _ (measurableSet_singleton x).nullMeasurableSet
-
 /-- The interpolation operator, as a bounded operator from `ℓ^p(Λ)` to `L^p`. -/
-theorem IsCompleteInterpolating.exists_interpolationCLM [Fact (1 ≤ p)] (hp' : p ≠ ∞)
+theorem IsCompleteInterpolating.exists_interpolationCLM [Fact (1 ≤ p)]
     (hK : IsCompact K) (h : IsCompleteInterpolating p K Λ) :
     ∃ S : Lp ℂ p (Measure.count : Measure Λ) →L[ℂ] Lp ℂ p (volume : Measure (E n)),
       ∀ a, ∃ f ∈ PW p K, (∀ x : Λ, f x = a x) ∧ S a =ᵐ[volume] f := by
@@ -93,7 +75,7 @@ theorem IsCompleteInterpolating.exists_interpolationCLM [Fact (1 ≤ p)] (hp' : 
         refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
           (tendsto_iff_edist_tendsto_0.1 hu) (fun _ ↦ zero_le) fun j ↦ ?_
         rw [Lp.edist_def, eDist_eq_eNorm_sub]
-        exact eNorm_apply_le_eLpNorm_count hp0 hp' (⇑(u j) - ⇑a) x
+        exact eNorm_le_eLpNorm_count (⇑(u j) - ⇑a) x hp0
       have h2 : Tendsto (fun j ↦ u j x) atTop (𝓝 (g' x)) := by
         rw [tendsto_iff_edist_tendsto_0]
         have h3 : Tendsto (fun j ↦ (C : ℝ≥0∞) * edist (S (u j)) g) atTop (𝓝 0) := by
@@ -112,12 +94,12 @@ theorem IsCompleteInterpolating.exists_interpolationCLM [Fact (1 ≤ p)] (hp' : 
     exact Lp.ext (hgg'.symm.trans ((Filter.EventuallyEq.of_eq this).trans (hS a).symm))
   exact ⟨⟨S, hcont⟩, fun a ↦ ⟨F a, hF a, hFa a, hS a⟩⟩
 
-/-- A complete interpolating sequence is separated (the body of `isSeparatedFor`). -/
-theorem IsCompleteInterpolating.isSeparatedFor_aux (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
+/-- A complete interpolating sequence is separated. -/
+theorem IsCompleteInterpolating.isSeparatedFor (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
     (h : IsCompleteInterpolating p K Λ) : IsSeparatedFor dist Λ := by
   have : Fact (1 ≤ p) := ⟨hp⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hp' hK
+  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hK
   obtain ⟨C, hC⟩ := exists_norm_sub_le_of_mem_PW hp hK
   set M : ℝ≥0 := C * ‖S‖₊
   refine ⟨((M : ℝ) + 1)⁻¹, by positivity, fun x hx y hy hxy ↦ ?_⟩
@@ -181,9 +163,9 @@ theorem IsCompleteInterpolating.exists_projection [Fact (1 ≤ p)] (hp' : p ≠ 
       (∀ f, HasSpectrumIn (T f : E n → ℂ) K) ∧
         ∀ f : Lp ℂ p (volume : Measure (E n)), HasSpectrumIn (f : E n → ℂ) K → T f = f := by
   have hp : 1 ≤ p := Fact.out
-  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hp' hK
+  obtain ⟨S, hS⟩ := h.exists_interpolationCLM hK
   obtain ⟨θ, hθc, -, hθ⟩ := exists_reproducing hK isOpen_univ (subset_univ K)
-  obtain ⟨C, hC⟩ := exists_sampleNorm_le hp (p := p) hθc (h.isSeparatedFor_aux hp hp' hK)
+  obtain ⟨C, hC⟩ := exists_sampleNorm_le hp (p := p) hθc (h.isSeparatedFor hp hp' hK)
   have hbound (f : Lp ℂ p (volume : Measure (E n))) :
       eLpNorm (fun x : Λ ↦ conv f θ x) p Measure.count ≤
         C * (eLpNorm θ 1 volume * ‖f‖ₑ) := by

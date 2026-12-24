@@ -9,6 +9,7 @@ public import StableSampling.Defs
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 public import TauCeti.Analysis.Convolution.Young
+public import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.Continuous
 
 /-!
@@ -21,11 +22,6 @@ The spectral condition `HasSpectrumIn` is stated with compactly supported test f
 formula follows from this and Fubini's theorem, and smoothness of `f` from the fact that
 `conv f θ` is the convolution of the tempered distribution `f` with `θ`
 (`TemperedDistribution.schwartzConvolution`).
-
-## Implementation notes
-
-* `fourierInv_mem_PW` excludes `p = 0`, since `MemLp f 0` asks for a support of finite measure.
-* The compactness of `K` is not needed for the reproducing formula once it holds near `K`.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -37,19 +33,43 @@ namespace StableSampling
 
 variable {n : ℕ} {p q : ℝ≥0∞} {K L U : Set (E n)}
 
+/-- The Fourier transform of `𝓕⁻ χ`, for a Schwartz function `χ`, is `χ`. -/
+theorem fourier_coe_fourierInv (χ : 𝓢(E n, ℂ)) :
+    𝓕 ((𝓕⁻ χ : 𝓢(E n, ℂ)) : E n → ℂ) = χ := by
+  rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
+
+/-- Fourier inversion for Schwartz functions, stated for the underlying functions. -/
+theorem fourierInv_fourier_coe (f : 𝓢(E n, ℂ)) :
+    𝓕⁻ (𝓕 (f : E n → ℂ)) = (f : E n → ℂ) := by
+  rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq]
+
+/-- The Fourier transform of a Schwartz function has temperate growth. -/
+private theorem hasTemperateGrowth_fourier (θ : 𝓢(E n, ℂ)) :
+    (𝓕 (θ : E n → ℂ)).HasTemperateGrowth := by
+  rw [← SchwartzMap.fourier_coe]
+  exact (𝓕 θ).hasTemperateGrowth
+
+/-- A smooth, compactly supported real function is a (complex) Schwartz function. -/
+private theorem exists_schwartz_ofReal {g : E n → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hgc : HasCompactSupport g) : ∃ G : 𝓢(E n, ℂ), (G : E n → ℂ) = fun x ↦ (g x : ℂ) := by
+  have hc : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
+  have hd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
+    Complex.ofRealCLM.contDiff.comp hg
+  exact ⟨hc.toSchwartzMap hd, funext (hc.toSchwartzMap_toFun hd)⟩
+
 /-- A function of `Lᵖ`, `1 ≤ p`, times a Schwartz function is integrable. -/
 private theorem integrable_mul_schwartz (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (ψ : 𝓢(E n, ℂ)) : Integrable (fun x ↦ f x * ψ x) := by
-  have : p.HolderConjugate (1 - p⁻¹)⁻¹ := ENNReal.HolderConjugate.inv_one_sub_inv' hp
-  have hq : (1 - p⁻¹)⁻¹ ≠ 0 :=
-    (zero_lt_one.trans_le (ENNReal.one_le_inv.2 tsub_le_self)).ne'
-  exact hf.integrable_mul (ψ.memLp (1 - p⁻¹)⁻¹ hq)
+  have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
+  exact hf.integrable_mul (ψ.memLp p.conjExponent
+    (ENNReal.HolderConjugate.ne_zero p.conjExponent p))
 
 /-- Hölder's inequality for the integral of a product. -/
 private theorem eNorm_integral_mul_le (hp : 1 ≤ p) {f g : E n → ℂ}
     (hf : AEStronglyMeasurable f volume) (hg : AEStronglyMeasurable g volume) :
-    ‖∫ x, f x * g x‖ₑ ≤ eLpNorm f p volume * eLpNorm g (1 - p⁻¹)⁻¹ volume := by
-  have : p.HolderConjugate (1 - p⁻¹)⁻¹ := ENNReal.HolderConjugate.inv_one_sub_inv' hp
+    ‖∫ x, f x * g x‖ₑ ≤ eLpNorm f p volume * eLpNorm g p.conjExponent volume := by
+  have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
   have h1 : AEStronglyMeasurable (f • g) volume := hf.smul hg
   have h2 : (∫⁻ x, ‖f x * g x‖ₑ) = eLpNorm (f • g) 1 volume := by
@@ -58,9 +78,11 @@ private theorem eNorm_integral_mul_le (hp : 1 ≤ p) {f g : E n → ℂ}
   rw [h2]
   exact eLpNorm_smul_le_mul_eLpNorm hf hg
 
+/-- The zero function belongs to `E_K^p`. -/
 theorem zero_mem_PW : (0 : E n → ℂ) ∈ PW p K :=
   ⟨continuous_const, MemLp.zero, fun φ _ _ ↦ by simp⟩
 
+/-- `E_K^p` is closed under addition, `1 ≤ p`. -/
 theorem PW_add (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g ∈ PW p K) :
     f + g ∈ PW p K := by
   refine ⟨hf.1.add hg.1, hf.2.1.add hg.2.1, fun φ hφ hd ↦ ?_⟩
@@ -70,6 +92,7 @@ theorem PW_add (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g �
   simp only [Pi.add_apply, add_mul]
   rw [integral_add h1 h2, hf.2.2 φ hφ hd, hg.2.2 φ hφ hd, add_zero]
 
+/-- `E_K^p` is closed under subtraction, `1 ≤ p`. -/
 theorem PW_sub (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g ∈ PW p K) :
     f - g ∈ PW p K := by
   refine ⟨hf.1.sub hg.1, hf.2.1.sub hg.2.1, fun φ hφ hd ↦ ?_⟩
@@ -79,6 +102,7 @@ theorem PW_sub (hp : 1 ≤ p) {f g : E n → ℂ} (hf : f ∈ PW p K) (hg : g �
   simp only [Pi.sub_apply, sub_mul]
   rw [integral_sub h1 h2, hf.2.2 φ hφ hd, hg.2.2 φ hφ hd, sub_zero]
 
+/-- `E_K^p` is closed under multiplication by complex numbers. -/
 theorem PW_smul (c : ℂ) {f : E n → ℂ} (hf : f ∈ PW p K) : c • f ∈ PW p K := by
   refine ⟨hf.1.const_smul c, hf.2.1.const_smul c, fun φ hφ hd ↦ ?_⟩
   simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
@@ -132,8 +156,7 @@ theorem exists_reproducing (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
     ∃ θ : 𝓢(E n, ℂ), HasCompactSupport (𝓕 (θ : E n → ℂ)) ∧ tsupport (𝓕 (θ : E n → ℂ)) ⊆ U ∧
       ∀ᶠ ξ in 𝓝ˢ K, 𝓕 (θ : E n → ℂ) ξ = 1 := by
   obtain ⟨χ, hχc, hχU, hχ1⟩ := hK.exists_schwartzMap_cutoff hU hKU
-  have h : 𝓕 ((𝓕⁻ χ : 𝓢(E n, ℂ)) : E n → ℂ) = χ := by
-    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
+  have h := fourier_coe_fourierInv χ
   exact ⟨𝓕⁻ χ, by rwa [h], by rwa [h], by rwa [h]⟩
 
 /-- The convolution of `f` with a Schwartz function. -/
@@ -155,16 +178,20 @@ private theorem conv_eq_schwartzConvolution [Fact (1 ≤ p)] {f : E n → ℂ} (
   rw [TemperedDistribution.schwartzConvolution_apply, toTemperedDistribution_toLp_apply]
   simp [conv]
 
+/-- The convolution of an `Lᵖ` function with a Schwartz function is smooth, and it and its
+derivatives grow at most polynomially. -/
 private theorem hasTemperateGrowth_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (θ : 𝓢(E n, ℂ)) : (conv f θ).HasTemperateGrowth := by
   have : Fact (1 ≤ p) := ⟨hp⟩
   rw [conv_eq_schwartzConvolution hf]
   exact TemperedDistribution.hasTemperateGrowth_schwartzConvolution _ θ
 
+/-- The convolution of an `Lᵖ` function with a Schwartz function is continuous. -/
 private theorem continuous_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (θ : 𝓢(E n, ℂ)) : Continuous (conv f θ) :=
   (hasTemperateGrowth_conv hp hf θ).1.continuous
 
+/-- Young's inequality: `‖f ⋆ θ‖_p ≤ ‖θ‖₁ ‖f‖_p`. -/
 theorem eLpNorm_conv_le (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume) (θ : 𝓢(E n, ℂ)) :
     eLpNorm (conv f θ) p volume ≤ eLpNorm θ 1 volume * eLpNorm f p volume := by
   rw [conv_eq_convolution]
@@ -174,6 +201,7 @@ theorem eLpNorm_conv_le (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
   refine mul_le_of_le_one_left' ?_
   simp [eNorm_eq_nnNorm]
 
+/-- The convolution of an `Lᵖ` function with a Schwartz function is in `Lᵖ`. -/
 private theorem memLp_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (θ : 𝓢(E n, ℂ)) : MemLp (conv f θ) p volume := by
   have h : eLpNorm (conv f θ) p volume < ∞ :=
@@ -181,34 +209,13 @@ private theorem memLp_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volu
       (ENNReal.mul_lt_top (θ.eLpNorm_lt_top 1 volume) hf.eLpNorm_lt_top)
   exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h
 
-/-- The Fourier transform of a translate. -/
-private theorem fourier_comp_add (g : E n → ℂ) (v x : E n) :
-    𝓕 (fun ξ ↦ g (ξ + v)) x = Real.fourierChar ⟪v, x⟫ * 𝓕 g x := by
-  simp only [Real.fourier_eq, Circle.smul_def, smul_eq_mul]
-  rw [← integral_const_mul,
-    ← integral_add_right_eq_self (fun η ↦ (Real.fourierChar ⟪v, x⟫ : ℂ) *
-      ((Real.fourierChar (-⟪η, x⟫) : ℂ) * g η)) v]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-  simp only
-  rw [← mul_assoc, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, inner_add_left]
-  congr 4
-  ring
-
-/-- The inverse Fourier transform of a translate. -/
-private theorem fourierInv_comp_add (g : E n → ℂ) (v x : E n) :
-    𝓕⁻ (fun ξ ↦ g (ξ + v)) x = Real.fourierChar (-⟪v, x⟫) * 𝓕⁻ g x := by
-  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, fourier_comp_add,
-    inner_neg_right]
-
 /-- The integral of a convolution against a Fourier transform. -/
 private theorem integral_conv_mul_fourier (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (θ φ : 𝓢(E n, ℂ)) :
     ∫ x, conv f θ x * 𝓕 (φ : E n → ℂ) x =
       ∫ y, f y * 𝓕 ((SchwartzMap.smulLeftCLM ℂ (𝓕 (θ : E n → ℂ)) φ : 𝓢(E n, ℂ)) :
         E n → ℂ) y := by
-  have hg : (𝓕 (θ : E n → ℂ)).HasTemperateGrowth := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 θ).hasTemperateGrowth
+  have hg := hasTemperateGrowth_fourier θ
   set ψ : 𝓢(E n, ℂ) := 𝓕 φ
   have hψ : 𝓕 (φ : E n → ℂ) = ψ := (SchwartzMap.fourier_coe φ).symm
   have hF : Integrable (Function.uncurry fun x y ↦ f y * θ (x - y) * ψ x)
@@ -233,10 +240,9 @@ private theorem integral_conv_mul_fourier (hp : 1 ≤ p) {f : E n → ℂ} (hf :
           exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) (θ.eLpNorm_lt_top 1 volume))
             hf.eLpNorm_lt_top
         exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 hb
-      have : p.HolderConjugate (1 - p⁻¹)⁻¹ := ENNReal.HolderConjugate.inv_one_sub_inv' hp
-      have hq : (1 - p⁻¹)⁻¹ ≠ 0 :=
-        (zero_lt_one.trans_le (ENNReal.one_le_inv.2 tsub_le_self)).ne'
-      have hi := hH.integrable_mul ((ψ.memLp (1 - p⁻¹)⁻¹ hq).norm)
+      have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
+      have hi := hH.integrable_mul
+        ((ψ.memLp p.conjExponent (ENNReal.HolderConjugate.ne_zero p.conjExponent p)).norm)
       refine hi.congr (.of_forall fun x ↦ ?_)
       have : H x = ∫ y, ‖θ (x - y)‖ * ‖f y‖ := by
         simp only [H, convolution_eq_swap, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
@@ -251,10 +257,11 @@ private theorem integral_conv_mul_fourier (hp : 1 ≤ p) {f : E n → ℂ} (hf :
     have h1 := SchwartzMap.integral_fourier_mul_eq τ φ
     have h2 : ∀ ξ, (𝓕 τ) ξ = Real.fourierChar (-⟪y, ξ⟫) * 𝓕 (θ : E n → ℂ) ξ := by
       intro ξ
-      have : (τ : E n → ℂ) = fun x ↦ θ (x + -y) := by
+      have : (τ : E n → ℂ) = fun x ↦ θ (x - y) := by
         funext x
-        simp [τ, sub_eq_add_neg]
-      rw [SchwartzMap.fourier_coe, this, fourier_comp_add, inner_neg_left]
+        simp [τ]
+      rw [SchwartzMap.fourier_coe, this, TauCeti.fourier_comp_sub_const, Circle.smul_def,
+        smul_eq_mul]
     have h3 : ∫ x, θ (x - y) * ψ x = ∫ x, τ x * (𝓕 φ) x := by simp [τ, ψ]
     rw [h3, ← h1, Real.fourier_eq]
     refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
@@ -273,9 +280,7 @@ private theorem integral_conv_mul_fourier (hp : 1 ≤ p) {f : E n → ℂ} (hf :
 private theorem ae_eq_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (h : HasSpectrumIn f K) (θ : 𝓢(E n, ℂ)) (hθ : ∀ᶠ ξ in 𝓝ˢ K, 𝓕 (θ : E n → ℂ) ξ = 1) :
     f =ᵐ[volume] conv f θ := by
-  have hg : (𝓕 (θ : E n → ℂ)).HasTemperateGrowth := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 θ).hasTemperateGrowth
+  have hg := hasTemperateGrowth_fourier θ
   have key : ∀ φ : 𝓢(E n, ℂ), ∫ x, f x * 𝓕 (φ : E n → ℂ) x =
       ∫ x, conv f θ x * 𝓕 (φ : E n → ℂ) x := by
     intro φ
@@ -299,15 +304,9 @@ private theorem ae_eq_conv (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volu
     simpa only [SchwartzMap.fourier_coe] using h0
   refine ae_eq_of_integral_contDiff_smul_eq (hf.locallyIntegrable hp)
     (continuous_conv hp hf θ).locallyIntegrable fun g hg hgc ↦ ?_
-  have hc : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-  have hd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-    Complex.ofRealCLM.contDiff.comp hg
-  set G : 𝓢(E n, ℂ) := hc.toSchwartzMap hd
-  have hG : 𝓕 ((𝓕⁻ G : 𝓢(E n, ℂ)) : E n → ℂ) = fun x ↦ (g x : ℂ) := by
-    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
-    exact funext (hc.toSchwartzMap_toFun hd)
+  obtain ⟨G, hG⟩ := exists_schwartz_ofReal hg hgc
   have := key (𝓕⁻ G)
-  simp only [hG] at this
+  simp only [fourier_coe_fourierInv, hG] at this
   simpa only [Complex.real_smul, mul_comm] using this
 
 /-- **Reproducing formula** `f = f ⋆ θ` (5.1). -/
@@ -336,10 +335,10 @@ private theorem eq_conv_of_mem_PW (hp : 1 ≤ p) {f : E n → ℂ} (hf : f ∈ P
 /-- Hölder's inequality for `conv`. -/
 private theorem eNorm_conv_le (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (θ : 𝓢(E n, ℂ)) (x : E n) :
-    ‖conv f θ x‖ₑ ≤ eLpNorm θ (1 - p⁻¹)⁻¹ volume * eLpNorm f p volume := by
+    ‖conv f θ x‖ₑ ≤ eLpNorm θ p.conjExponent volume * eLpNorm f p volume := by
   set τ : 𝓢(E n, ℂ) := SchwartzMap.reflectTranslateCLM ℂ x θ with hτ
   have h1 : conv f θ x = ∫ y, f y * τ y := by simp [conv, hτ]
-  have h2 : eLpNorm τ (1 - p⁻¹)⁻¹ volume = eLpNorm θ (1 - p⁻¹)⁻¹ volume := by
+  have h2 : eLpNorm τ p.conjExponent volume = eLpNorm θ p.conjExponent volume := by
     have : (τ : E n → ℂ) = θ ∘ fun y ↦ x - y := by
       funext y
       simp [hτ]
@@ -353,9 +352,8 @@ private theorem eNorm_conv_le (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p v
 theorem exists_norm_le_of_mem_PW (hp : 1 ≤ p) (hK : IsCompact K) :
     ∃ C : ℝ≥0, ∀ f ∈ PW p K, ∀ x, ‖f x‖ₑ ≤ C * eLpNorm f p volume := by
   obtain ⟨θ, -, -, hθ⟩ := exists_reproducing hK isOpen_univ (subset_univ K)
-  refine ⟨(eLpNorm θ (1 - p⁻¹)⁻¹ volume).toNNReal, fun f hf x ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (θ.eLpNorm_lt_top _ volume).ne, eq_conv_of_mem_PW hp hf θ hθ]
-  rw [← eq_conv_of_mem_PW hp hf θ hθ]
+  refine ⟨(eLpNorm θ p.conjExponent volume).toNNReal, fun f hf x ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal (θ.eLpNorm_lt_top _ volume).ne]
   conv_lhs => rw [eq_conv_of_mem_PW hp hf θ hθ]
   exact eNorm_conv_le hp hf.2.1 θ x
 
@@ -366,7 +364,7 @@ theorem exists_norm_sub_le_of_mem_PW (hp : 1 ≤ p) (hK : IsCompact K) :
   obtain ⟨θ, -, -, hθ⟩ := exists_reproducing hK isOpen_univ (subset_univ K)
   let e := EuclideanSpace.basisFun (Fin n) ℝ
   let c : Fin n → ℝ≥0 := fun i ↦
-    (eLpNorm (LineDeriv.lineDerivOp (e i) θ : 𝓢(E n, ℂ)) (1 - p⁻¹)⁻¹ volume).toNNReal
+    (eLpNorm (LineDeriv.lineDerivOp (e i) θ : 𝓢(E n, ℂ)) p.conjExponent volume).toNNReal
   refine ⟨∑ i, c i, fun f hf x y ↦ ?_⟩
   set N : ℝ≥0 := (eLpNorm f p volume).toNNReal
   have hN' : (N : ℝ≥0∞) = eLpNorm f p volume := ENNReal.coe_toNNReal hf.2.1.eLpNorm_ne_top
@@ -434,6 +432,7 @@ theorem PW_mono_exponent (hp : 1 ≤ p) (hpq : p ≤ q) (hK : IsCompact K) :
   exact ENNReal.mul_lt_top
     (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hpq') hMt) hfin
 
+/-- `E_K^p` increases with the set `K`. -/
 theorem PW_mono_set (hKL : K ⊆ L) : PW p K ⊆ PW p L :=
   fun _ hf ↦ ⟨hf.1, hf.2.1, fun φ hφ hd ↦ hf.2.2 φ hφ (hd.mono_right hKL)⟩
 
@@ -448,11 +447,8 @@ theorem tsupport_fourier_subset (hK : IsClosed K) (f : 𝓢(E n, ℂ)) (h : HasS
   have hae : ∀ᵐ x, x ∈ Kᶜ → 𝓕 (f : E n → ℂ) x = 0 := by
     refine hK.isOpen_compl.ae_eq_zero_of_integral_contDiff_smul_eq_zero
       (hc.locallyIntegrable.locallyIntegrableOn _) fun g hg hgc hgs ↦ ?_
+    obtain ⟨G, hG⟩ := exists_schwartz_ofReal hg hgc
     have hc' : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-    have hd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-      Complex.ofRealCLM.contDiff.comp hg
-    set G : 𝓢(E n, ℂ) := hc'.toSchwartzMap hd
-    have hG : (G : E n → ℂ) = fun x ↦ (g x : ℂ) := funext (hc'.toSchwartzMap_toFun hd)
     have hGs : tsupport (G : E n → ℂ) ⊆ Kᶜ := by
       rw [hG]
       exact (tsupport_comp_subset Complex.ofReal_zero g).trans hgs
@@ -473,9 +469,7 @@ theorem conv_mem_PW (hp : 1 ≤ p) {f : E n → ℂ} (hf : MemLp f p volume)
     (h : HasSpectrumIn f L) (θ : 𝓢(E n, ℂ)) :
     conv f θ ∈ PW p (L ∩ tsupport (𝓕 (θ : E n → ℂ))) := by
   refine ⟨continuous_conv hp hf θ, memLp_conv hp hf θ, fun φ hφ hd ↦ ?_⟩
-  have hg : (𝓕 (θ : E n → ℂ)).HasTemperateGrowth := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 θ).hasTemperateGrowth
+  have hg := hasTemperateGrowth_fourier θ
   rw [integral_conv_mul_fourier hp hf θ φ]
   set χ : 𝓢(E n, ℂ) := SchwartzMap.smulLeftCLM ℂ (𝓕 (θ : E n → ℂ)) φ
   have hχ : (χ : E n → ℂ) = fun ξ ↦ 𝓕 (θ : E n → ℂ) ξ * φ ξ :=
@@ -538,8 +532,11 @@ theorem HasSpectrumIn.modulate {f : E n → ℂ} (h : HasSpectrumIn f K) (v : E 
   rw [← h1]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have h2 : 𝓕 (χ : E n → ℂ) x = Real.fourierChar ⟪v, x⟫ * 𝓕 (φ : E n → ℂ) x := by
-    rw [hχ']
-    exact fourier_comp_add _ v x
+    have h3 : (φ : E n → ℂ) ∘ Homeomorph.addRight v = fun x ↦ φ (x - -v) := by
+      funext x
+      simp
+    rw [hχ', h3, TauCeti.fourier_comp_sub_const, inner_neg_left, neg_neg, Circle.smul_def,
+      smul_eq_mul]
   simp only [h2]
   ring
 
@@ -559,8 +556,11 @@ theorem HasSpectrumIn.translate {f : E n → ℂ} (h : HasSpectrumIn f K) (y : E
       funext x
       simp
     have h2 : 𝓕⁻ ((𝓕 φ : 𝓢(E n, ℂ)) : E n → ℂ) = φ := by
-      rw [← SchwartzMap.fourierInv_coe, FourierTransform.fourierInv_fourier_eq]
-    rw [hχ, SchwartzMap.fourierInv_coe, h1, fourierInv_comp_add, h2]
+      rw [SchwartzMap.fourier_coe, fourierInv_fourier_coe]
+    have h3 : (fun x ↦ (𝓕 φ) (x + y)) = fun x ↦ (𝓕 φ) (x - -y) := by
+      simp only [sub_neg_eq_add]
+    rw [hχ, SchwartzMap.fourierInv_coe, h1, h3, TauCeti.fourierInv_comp_sub_const, h2,
+      inner_neg_left, Circle.smul_def, smul_eq_mul]
   have h0 := h χ (by rw [hχ']; exact hφ.mul_left) (by
     rw [hχ']
     exact hd.mono_left tsupport_mul_subset_right)
@@ -626,7 +626,7 @@ theorem exists_mem_PW_of_tendsto (hp : 1 ≤ p) (hK : IsCompact K) {f : ℕ → 
   set ψ : 𝓢(E n, ℂ) := 𝓕 φ
   have hψ : 𝓕 (φ : E n → ℂ) = ψ := (SchwartzMap.fourier_coe φ).symm
   have hle : ∀ j, ‖∫ x, g x * ψ x‖ₑ ≤
-      eLpNorm (f j - g) p volume * eLpNorm ψ (1 - p⁻¹)⁻¹ volume := by
+      eLpNorm (f j - g) p volume * eLpNorm ψ p.conjExponent volume := by
     intro j
     have h0 : ∫ x, f j x * ψ x = 0 := by
       rw [← hψ]
@@ -638,9 +638,9 @@ theorem exists_mem_PW_of_tendsto (hp : 1 ≤ p) (hK : IsCompact K) {f : ℕ → 
     rw [← eNorm_neg, ← h1]
     exact eNorm_integral_mul_le hp ((hf j).2.1.sub hg).aestronglyMeasurable
       ψ.continuous.aestronglyMeasurable
-  have hlim : Tendsto (fun j ↦ eLpNorm (f j - g) p volume * eLpNorm ψ (1 - p⁻¹)⁻¹ volume)
+  have hlim : Tendsto (fun j ↦ eLpNorm (f j - g) p volume * eLpNorm ψ p.conjExponent volume)
       atTop (𝓝 0) := by
-    have := ENNReal.Tendsto.mul_const h (Or.inr (ψ.eLpNorm_lt_top (1 - p⁻¹)⁻¹ volume).ne)
+    have := ENNReal.Tendsto.mul_const h (Or.inr (ψ.eLpNorm_lt_top p.conjExponent volume).ne)
     rwa [zero_mul] at this
   have h0 := ge_of_tendsto' hlim hle
   rw [hψ]
@@ -652,10 +652,7 @@ theorem hasSpectrumIn_fourierInv {F : E n → ℂ} (hF : Integrable F) (h : ∀�
   intro φ _ hd
   have key : ∫ x, 𝓕⁻ F x * 𝓕 (φ : E n → ℂ) x = ∫ ξ, F ξ * φ ξ := by
     have h1 := hF.integral_bilin_fourierInv_eq (𝓕 φ).integrable (ContinuousLinearMap.mul ℂ ℂ)
-    have h2 : 𝓕⁻ (𝓕 (φ : E n → ℂ)) = φ := by
-      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-        FourierTransform.fourierInv_fourier_eq]
-    simpa [SchwartzMap.fourier_coe, h2] using h1
+    simpa [SchwartzMap.fourier_coe, fourierInv_fourier_coe] using h1
   rw [key]
   refine integral_eq_zero_of_ae ?_
   filter_upwards [h] with ξ hξ
@@ -696,11 +693,8 @@ theorem exists_eq_fourierInv_of_mem_PW (hp : 1 ≤ p) (hp2 : p ≤ 2) (hK : IsCo
   have hzero : ∀ᵐ ξ, ξ ∈ Kᶜ → F₀ ξ = 0 := by
     refine hK.isClosed.isOpen_compl.ae_eq_zero_of_integral_contDiff_smul_eq_zero
       ((hF₀.locallyIntegrable one_le_two).locallyIntegrableOn _) fun g hg hgc hgs ↦ ?_
+    obtain ⟨G, hG⟩ := exists_schwartz_ofReal hg hgc
     have hc : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-    have hd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-      Complex.ofRealCLM.contDiff.comp hg
-    set G : 𝓢(E n, ℂ) := hc.toSchwartzMap hd
-    have hG : (G : E n → ℂ) = fun x ↦ (g x : ℂ) := funext (hc.toSchwartzMap_toFun hd)
     have hGs : tsupport (G : E n → ℂ) ⊆ Kᶜ := by
       rw [hG]
       exact (tsupport_comp_subset Complex.ofReal_zero g).trans hgs
@@ -718,24 +712,13 @@ theorem exists_eq_fourierInv_of_mem_PW (hp : 1 ≤ p) (hp2 : p ≤ 2) (hK : IsCo
     (integrable_indicator_iff hK.measurableSet).2
       ((hF₀.locallyIntegrable one_le_two).integrableOn_isCompact hK)
   refine ⟨F, hF2, hF1, fun ξ hξ ↦ indicator_of_notMem hξ _, ?_⟩
-  have hc : Continuous (𝓕⁻ F) := by
-    have h : Continuous (𝓕 F) :=
-      VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-        (by exact continuous_inner) hF1
-    have : 𝓕⁻ F = fun x ↦ 𝓕 F (-x) := funext fun x ↦ Real.fourierInv_eq_fourier_neg F x
-    rw [this]
-    exact h.comp continuous_neg
+  have hc : Continuous (𝓕⁻ F) := hF1.continuous_fourierInv
   refine (hf.1.ae_eq_iff_eq volume hc).1 ?_
   refine ae_eq_of_integral_contDiff_smul_eq hf.1.locallyIntegrable hc.locallyIntegrable
     fun g hg hgc ↦ ?_
-  have hcs : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-  have hd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-    Complex.ofRealCLM.contDiff.comp hg
-  set G : 𝓢(E n, ℂ) := hcs.toSchwartzMap hd
-  have hG : (G : E n → ℂ) = fun x ↦ (g x : ℂ) := funext (hcs.toSchwartzMap_toFun hd)
+  obtain ⟨G, hG⟩ := exists_schwartz_ofReal hg hgc
   have h1 := hdist (𝓕⁻ G)
-  have h2 : 𝓕 ((𝓕⁻ G : 𝓢(E n, ℂ)) : E n → ℂ) = G := by
-    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
+  have h2 := fourier_coe_fourierInv G
   have h3 := hF1.integral_bilin_fourierInv_eq G.integrable (ContinuousLinearMap.mul ℂ ℂ)
   simp only [ContinuousLinearMap.mul_apply'] at h3
   rw [h2, hG] at h1

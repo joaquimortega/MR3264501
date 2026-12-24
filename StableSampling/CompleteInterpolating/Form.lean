@@ -51,18 +51,13 @@ theorem continuous_shiftLp [Fact (1 ≤ p)] (hp' : p ≠ ∞) (f : Lp ℂ p (vol
 /-- Translations compose additively. -/
 theorem shiftLp_shiftLp [Fact (1 ≤ p)] (x y : E n) (f : Lp ℂ p (volume : Measure (E n))) :
     shiftLp p x (shiftLp p y f) = shiftLp p (x + y) f := by
-  refine Lp.ext ((coeFn_shiftLp x _).trans (Filter.EventuallyEq.trans ?_
-    (coeFn_shiftLp (x + y) f).symm))
-  filter_upwards [(measurePreserving_sub_right volume x).quasiMeasurePreserving.ae_eq_comp
-    (coeFn_shiftLp y f)] with z hz
-  simp only [Function.comp_apply] at hz
-  rw [hz, sub_sub]
+  simp only [shiftLp_eq_translateLp, neg_add, Measure.translateLp_add,
+    LinearIsometryEquiv.trans_apply]
 
 /-- The translation by zero is the identity. -/
 theorem shiftLp_zero [Fact (1 ≤ p)] (f : Lp ℂ p (volume : Measure (E n))) :
     shiftLp p 0 f = f := by
-  refine Lp.ext ((coeFn_shiftLp 0 f).trans (.of_forall fun x ↦ ?_))
-  simp
+  rw [shiftLp_eq_translateLp, neg_zero, Measure.translateLp_zero]
 
 /-- A bilinear form on `L^p × L^q` that is invariant by the translations. -/
 def IsShiftInvariant [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -112,7 +107,7 @@ private theorem volume_ball_diff_ball_le (x y : E n) {R : ℝ} (hR : ‖x - y‖
     hvol x ((norm_nonneg _).trans_lt hR), hvol x hr, sub_mul]
 
 /-- The averages of a bounded function on large balls are almost invariant by translation. -/
-theorem tendsto_average_ball_comp_add_sub {φ : E n → ℂ} (hφ : Continuous φ) {M : ℝ}
+private theorem tendsto_average_ball_comp_add_sub {φ : E n → ℂ} (hφ : Continuous φ) {M : ℝ}
     (hM : ∀ x, ‖φ x‖ ≤ M) (y : E n) :
     Tendsto (fun R : ℝ ↦ (⨍ x in Metric.ball (0 : E n) R, φ (x + y)) -
       ⨍ x in Metric.ball (0 : E n) R, φ x) atTop (𝓝 0) := by

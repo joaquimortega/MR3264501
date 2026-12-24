@@ -5,3 +5,8 @@ Depends on: M01; AnalysisToolkit `Sequences.Separated`: `IsSeparatedFor.exists_t
 3. `exists_sampleNorm_le`. `p = ∞`: `|f(λ)| ≤ ‖f‖_∞` by continuity. `p < ∞`: `θ` of `exists_reproducing` with `U = univ`; `f = conv f θ`, so by Hölder for the measure `|θ(λ-y)|dy`: `|f(λ)|^p ≤ ‖θ‖₁^{p-1} ∫ |f(y)|^p |θ(λ-y)| dy`. Sum in `λ` (Tonelli, `Λ` countable) and use 2.
    `sampleNorm` with the counting measure: `eLpNorm_eq_lintegral_rpow_enorm`, `lintegral_count`.
 4. Interface lattice/`ℤⁿ`: `latticePt` is additive and injective (coordinates), `lattice n = range latticePt`; reindex the counting measure with `Equiv.ofInjective` (`sampleNorm_lattice`, `isInterpolating_lattice_iff`).
+
+## Implementation notes
+
+* The Hölder step of item 3 is `rpow_lintegral_mul_le`; `Synthesis` uses it again, for the counting measure.
+* The elementary facts on `latticePt` (additivity, injectivity, `latticePt_apply`, `finite_setOf_norm_latticePt_le`, `one_le_norm_latticePt`) are in this module.

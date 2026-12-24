@@ -32,27 +32,6 @@ variable {n : ℕ} {p : ℝ≥0∞} {K : Set (E n)}
 
 /-! ### Lattice points -/
 
-/-- The coordinates of the lattice point `k` are the integers `k i`. -/
-private theorem latticePt_apply (k : Fin n → ℤ) (i : Fin n) : latticePt k i = k i := rfl
-
-/-- A ball contains only finitely many lattice points. -/
-private theorem finite_setOf_norm_latticePt_le (M : ℝ) :
-    {k : Fin n → ℤ | ‖latticePt k‖ ≤ M}.Finite := by
-  refine (Set.Finite.pi fun _ : Fin n ↦ Set.finite_Icc (-⌈M⌉) ⌈M⌉).subset fun k hk i _ ↦ ?_
-  have h : |(k i : ℝ)| ≤ M := by
-    have := PiLp.norm_apply_le (latticePt k) i
-    rw [latticePt_apply, Real.norm_eq_abs] at this
-    exact this.trans hk
-  have h' : |k i| ≤ ⌈M⌉ := by exact_mod_cast h.trans (Int.le_ceil M)
-  exact abs_le.1 h'
-
-/-- A nonzero lattice point has norm at least `1`. -/
-private theorem one_le_norm_latticePt {k : Fin n → ℤ} (hk : k ≠ 0) : 1 ≤ ‖latticePt k‖ := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hk
-  refine le_trans ?_ (PiLp.norm_apply_le (latticePt k) i)
-  rw [latticePt_apply, Real.norm_eq_abs]
-  exact_mod_cast Int.one_le_abs hi
-
 /-- The character of a lattice frequency is `1` at the lattice points. -/
 private theorem fourierChar_latticePt_inner (k m : Fin n → ℤ) :
     Real.fourierChar ⟪latticePt k, latticePt m⟫ = 1 := by

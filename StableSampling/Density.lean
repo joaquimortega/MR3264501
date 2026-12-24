@@ -92,7 +92,7 @@ private theorem exists_shift (hr : IsLocalEpigraph K) {x₀ : E n}
 /-- A finite smooth partition of unity near `K`, adapted to the shifts of `exists_shift`. -/
 private theorem exists_partition (hK : IsCompact K) (hr : IsLocalEpigraph K) :
     ∃ (m : ℕ) (χ : Fin m → 𝓢(E n, ℂ)) (ν : Fin m → E n) (r : Fin m → ℝ), (∀ i, 0 < r i) ∧
-      (∀ i, HasCompactSupport (χ i)) ∧ (∀ᶠ ξ in 𝓝ˢ K, ∑ i, χ i ξ = 1) ∧
+      (∀ᶠ ξ in 𝓝ˢ K, ∑ i, χ i ξ = 1) ∧
       ∀ i, ∀ x ∈ K, x ∈ tsupport (χ i) → ∀ t ∈ Ioo 0 (r i), x + t • ν i ∈ interior K := by
   choose! r hr0 ν hν using fun x (hx : x ∈ K) ↦ exists_shift hr hx
   obtain ⟨s, hsK, hs⟩ := hK.elim_nhds_subcover (fun x ↦ Metric.ball x (r x))
@@ -117,7 +117,7 @@ private theorem exists_partition (hK : IsCompact K) (hr : IsLocalEpigraph K) :
   have hsm : ∀ i, ContDiff ℝ (⊤ : ℕ∞) (fun x ↦ (f i x : ℂ)) := fun i ↦
     Complex.ofRealCLM.contDiff.comp (f i).contMDiff.contDiff
   refine ⟨s.card, fun i ↦ (hcs i).toSchwartzMap (hsm i), fun i ↦ ν (c i), fun i ↦ r (c i),
-    fun i ↦ hr0 _ (hc i), fun i ↦ hcs i, ?_, fun i x hx hxs t ht ↦ ?_⟩
+    fun i ↦ hr0 _ (hc i), ?_, fun i x hx hxs t ht ↦ ?_⟩
   · have hnhds : Metric.cthickening δ K ∈ 𝓝ˢ K := Filter.mem_of_superset
       (Metric.isOpen_thickening.mem_nhdsSet.2 (Metric.self_subset_thickening hδ K))
       (Metric.thickening_subset_cthickening δ K)
@@ -126,6 +126,7 @@ private theorem exists_partition (hK : IsCompact K) (hr : IsLocalEpigraph K) :
     rw [← Complex.ofReal_sum, ← finsum_eq_sum_of_fintype, f.sum_eq_one hξ, Complex.ofReal_one]
   · exact hν _ (hc i) x hx (hsub i hxs) t ht
 
+/-- A finite sum of functions of `E_K^p` is in `E_K^p`. -/
 private theorem PW_sum (hp : 1 ≤ p) {ι : Type*} (s : Finset ι) {g : ι → E n → ℂ}
     (hg : ∀ i ∈ s, g i ∈ PW p K) : ∑ i ∈ s, g i ∈ PW p K :=
   Finset.sum_induction g (fun f ↦ f ∈ PW p K) (fun _ _ ↦ PW_add hp) zero_mem_PW hg
@@ -135,9 +136,7 @@ private theorem exists_pieces (hp : 1 ≤ p) {f : E n → ℂ} (hf : f ∈ PW p 
     (χ : Fin m → 𝓢(E n, ℂ)) (hχ : ∀ᶠ ξ in 𝓝ˢ K, ∑ i, χ i ξ = 1) :
     ∃ F : Fin m → E n → ℂ, (∀ i, F i ∈ PW p (K ∩ tsupport (χ i))) ∧ f = ∑ i, F i := by
   let θ : Fin m → 𝓢(E n, ℂ) := fun i ↦ 𝓕⁻ (χ i)
-  have hθ : ∀ i, 𝓕 (θ i : E n → ℂ) = χ i := fun i ↦ by
-    rw [← SchwartzMap.fourier_coe]
-    simp [θ]
+  have hθ : ∀ i, 𝓕 (θ i : E n → ℂ) = χ i := fun i ↦ fourier_coe_fourierInv (χ i)
   refine ⟨fun i ↦ conv f (θ i), fun i ↦ ?_, ?_⟩
   · have := conv_mem_PW hp hf.2.1 hf.2.2 (θ i)
     rwa [hθ i] at this
@@ -162,9 +161,8 @@ private theorem tendsto_eLpNorm_modulate (hp : 1 ≤ p) (hp' : p ≠ ∞) {f : E
     (hf : MemLp f p volume) (hc : Continuous f) (ν : E n) :
     Tendsto (fun t : ℝ ↦ eLpNorm
       (f - fun x ↦ (Real.fourierChar ⟪t • ν, x⟫ : ℂ) * f x) p volume) (𝓝[>] 0) (𝓝 0) := by
-  have hcont : Continuous fun q : ℝ × E n ↦ (Real.fourierChar ⟪q.1 • ν, q.2⟫ : ℂ) :=
-    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-      ((continuous_fst.smul continuous_const).inner continuous_snd))
+  have hcont : Continuous fun q : ℝ × E n ↦ (Real.fourierChar ⟪q.1 • ν, q.2⟫ : ℂ) := by
+    fun_prop
   refine tendsto_eLpNorm_zero_of_dominated hp hp' hf
     (Eventually.of_forall fun t ↦ ?_) 2 (Eventually.of_forall fun t x ↦ ?_) fun x ↦ ?_
   · exact (hc.sub ((hcont.comp (Continuous.prodMk_right t)).mul hc)).aestronglyMeasurable
@@ -179,7 +177,7 @@ private theorem tendsto_eLpNorm_modulate (hp : 1 ≤ p) (hp' : p ≠ ∞) {f : E
 private theorem exists_near_compact_interior (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
     (hr : IsLocalEpigraph K) {f : E n → ℂ} (hf : f ∈ PW p K) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ L : Set (E n), IsCompact L ∧ L ⊆ interior K ∧ ∃ h ∈ PW p L, eLpNorm (f - h) p volume ≤ ε := by
-  obtain ⟨m, χ, ν, r, hr0, -, hχ, hshift⟩ := exists_partition hK hr
+  obtain ⟨m, χ, ν, r, hr0, hχ, hshift⟩ := exists_partition hK hr
   obtain ⟨F, hF, hsum⟩ := exists_pieces hp hf χ hχ
   let G : ℝ → Fin m → E n → ℂ :=
     fun t i x ↦ (Real.fourierChar ⟪t • ν i, x⟫ : ℂ) * F i x
@@ -201,10 +199,9 @@ private theorem exists_near_compact_interior (hp : 1 ≤ p) (hp' : p ≠ ∞) (h
     exact hshift i x hx.1 hx.2 t (htr i)
   have hG : ∀ i, G t i ∈ PW p (⋃ i, L i) := by
     intro i
-    have hcont : Continuous fun x : E n ↦ (Real.fourierChar ⟪t • ν i, x⟫ : ℂ) :=
-      continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-        (continuous_const.inner continuous_id))
-    have hGc : Continuous (G t i) := hcont.mul (hF i).1
+    have hGc : Continuous (G t i) := by
+      have := (hF i).1
+      fun_prop
     refine PW_mono_set (subset_iUnion L i) ⟨hGc, ?_, (hF i).2.2.modulate _⟩
     refine (hF i).2.1.of_le hGc.aestronglyMeasurable (Eventually.of_forall fun x ↦ ?_)
     simp [G]
@@ -314,20 +311,12 @@ theorem exists_schwartz_near (hp : 1 ≤ p) (hp' : p ≠ ∞) (hK : IsCompact K)
     rw [SchwartzMap.fourier_coe]
     exact tsupport_fourier_subset hMc.isClosed g hg
   have hinv : 𝓕⁻ ((𝓕 g : 𝓢(E n, ℂ)) : E n → ℂ) = g := by
-    rw [← SchwartzMap.fourierInv_coe, FourierTransform.fourierInv_fourier_eq]
+    rw [SchwartzMap.fourier_coe, fourierInv_fourier_coe]
   refine ⟨𝓕 g, hMc.of_isClosed_subset (isClosed_tsupport _) hsupp, hsupp.trans hM, ?_⟩
   rw [hinv]
   have h1 : f - ⇑g = (f - h) + (h - ⇑g) := (sub_add_sub_cancel f h g).symm
   rw [h1]
   refine (eLpNorm_add_le hp).trans ?_
   exact (add_le_add hfh hhg).trans (ENNReal.add_halves ε).le
-
-/-! ## Implementation notes
-
-The proof is that of the paper. A shift direction is chosen at every point of `K` (zero in the
-interior), and the partition of unity is equal to one on a neighbourhood of `K`, as the
-reproducing formula needs. The last regularization is the product with `w(η ·)`, where `𝓕 w` is
-a normalized bump function; it replaces the convolution of the paper.
--/
 
 end StableSampling

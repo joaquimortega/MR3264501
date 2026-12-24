@@ -8,8 +8,8 @@ module
 public import StableSampling.Synthesis
 public import TauCeti.Analysis.Fourier.Multiplier.Duality
 public import TauCeti.Analysis.Fourier.Multiplier.Density
-public import TauCeti.Analysis.Fourier.Multiplier.Extension
-public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
+public import TauCeti.Analysis.Fourier.Multiplier.Basic
+public import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
 # Multipliers of `𝓕L^p` and of periodic functions (Lemma 3.1)
@@ -23,6 +23,18 @@ open scoped ENNReal NNReal FourierTransform SchwartzMap RealInnerProductSpace Po
 namespace StableSampling
 
 variable {n : ℕ} {p q : ℝ≥0∞} {m : E n → ℂ}
+
+/-- A bounded measurable function with compact support is integrable. -/
+private theorem integrable_of_ae_bound_of_hasCompactSupport (hm : AEStronglyMeasurable m volume)
+    {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m) : Integrable m :=
+  (IntegrableOn.of_bound hc.measure_lt_top hm.restrict B
+    (ae_restrict_of_ae hB)).integrable_of_forall_notMem_eq_zero
+      fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx
+
+/-- The Fourier transform of a Schwartz function is integrable. -/
+private theorem integrable_fourier_coe (f : 𝓢(E n, ℂ)) : Integrable (𝓕 (f : E n → ℂ)) := by
+  rw [← SchwartzMap.fourier_coe]
+  exact (𝓕 f).integrable
 
 /-- The multiplier inequality extends from the Schwartz class to all functions of `L^p` that are
 inverse Fourier transforms of integrable functions. -/
@@ -42,30 +54,22 @@ theorem IsMultiplier.exists_fourierMultiplierBound (hp : 1 ≤ p) (hp' : p ≠ �
   intro a ha hap
   refine TauCeti.eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap hp' hm' hB' ?_ ha hap
   intro s
-  have hF : 𝓕 ((𝓕⁻ s : 𝓢(E n, ℂ)) : E n → ℂ) = s := by
-    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
   have := hC (𝓕⁻ s)
-  rw [hF, SchwartzMap.fourierInv_coe] at this
+  rw [fourier_coe_fourierInv, SchwartzMap.fourierInv_coe] at this
   simpa using this
 
+/-- A bound for `m` as a Fourier multiplier on `L^p` gives the multiplier inequality for Schwartz
+functions. -/
 theorem isMultiplier_of_fourierMultiplierBound {C : ℝ≥0}
     (h : TauCeti.FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C) :
     IsMultiplier p m := by
   refine ⟨C, fun f ↦ ?_⟩
-  have ha : Integrable (𝓕 (f : E n → ℂ)) := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 f).integrable
-  have hinv : 𝓕⁻ (𝓕 (f : E n → ℂ)) = (f : E n → ℂ) := by
-    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-      FourierTransform.fourierInv_fourier_eq]
+  have ha := integrable_fourier_coe f
+  have hinv := fourierInv_fourier_coe f
   rcases eq_or_ne p 0 with rfl | hp0
   · have hint : Integrable fun ξ ↦ m ξ * 𝓕 (f : E n → ℂ) ξ := by
       simpa using h.isFourierSymbol.integrable_apply ha
-    have hcont : Continuous (𝓕⁻ fun ξ ↦ m ξ * 𝓕 (f : E n → ℂ) ξ) := by
-      rw [Real.fourierInv_eq_fourier_comp_neg]
-      exact ((Measure.measurePreserving_neg volume).integrable_comp_of_integrable
-        hint).continuous_fourier
-    rw [eLpNorm_exponent_zero hcont.aestronglyMeasurable]
+    rw [eLpNorm_exponent_zero hint.continuous_fourierInv.aestronglyMeasurable]
     exact bot_le
   have hfp : MemLp (𝓕⁻ (𝓕 (f : E n → ℂ))) p volume := by
     rw [hinv]
@@ -98,11 +102,7 @@ theorem IsMultiplier.conjExponent (hp' : p ≠ ∞) (hpq : p.HolderConjugate q)
       (LinearIsometryEquiv.neg ℝ (E := E n)).toContinuousLinearEquiv f)
   have hgx : (g : E n → StrongDual ℂ ℂ) = fun x ↦ L (f (-x)) := rfl
   set H : E n → ℂ := fun η ↦ m η * 𝓕 (f : E n → ℂ) η with hH
-  have hHint : Integrable H := by
-    have hf : Integrable (𝓕 (f : E n → ℂ)) := by
-      rw [← SchwartzMap.fourier_coe]
-      exact (𝓕 f).integrable
-    exact hf.bdd_mul hm hB
+  have hHint : Integrable H := (integrable_fourier_coe f).bdd_mul hm hB
   have hFg : ∀ ξ, 𝓕 (g : E n → StrongDual ℂ ℂ) ξ = L (𝓕 (f : E n → ℂ) (-ξ)) := by
     intro ξ
     have hfn : Integrable (fun x ↦ f (-x)) :=
@@ -127,10 +127,7 @@ theorem IsMultiplier.conjExponent (hp' : p ≠ ∞) (hpq : p.HolderConjugate q)
   have hdual := TauCeti.eLpNorm_fourierInv_precomp_fourier_le (q := q) (p := p) hp' hm' hB'
     (C := (C : ℝ≥0∞)) (fun v hv hvp ↦ (hC.memLp_and_eLpNorm_le hv hvp).2) g
   rw [hfun, hinv] at hdual
-  have hcont : Continuous (𝓕⁻ H) := by
-    rw [Real.fourierInv_eq_fourier_comp_neg]
-    exact ((Measure.measurePreserving_neg volume).integrable_comp_of_integrable
-      hHint).continuous_fourier
+  have hcont : Continuous (𝓕⁻ H) := hHint.continuous_fourierInv
   have h1 : eLpNorm (fun x ↦ L (𝓕⁻ H (-x))) q volume = eLpNorm (𝓕⁻ H) q volume := by
     refine (eLpNorm_congr_norm_ae (f := fun x ↦ L (𝓕⁻ H (-x))) (g := 𝓕⁻ H ∘ Neg.neg)
       (L.continuous.comp (hcont.comp continuous_neg)).aestronglyMeasurable
@@ -150,6 +147,15 @@ theorem IsMultiplier.conjExponent (hp' : p ≠ ∞) (hpq : p.HolderConjugate q)
 def trigPoly (c : (Fin n → ℤ) →₀ ℂ) (ξ : E n) : ℂ :=
   c.sum fun k a ↦ a * Real.fourierChar (-⟪latticePt k, ξ⟫)
 
+/-- A trigonometric polynomial is continuous. -/
+theorem continuous_trigPoly (c : (Fin n → ℤ) →₀ ℂ) : Continuous (trigPoly c) :=
+  continuous_finsetSum _ fun _ _ ↦ by fun_prop
+
+/-- A finitely supported sequence belongs to `ℓ^p`. -/
+theorem memLp_finsupp (p : ℝ≥0∞) (c : (Fin n → ℤ) →₀ ℂ) : MemLp c p Measure.count :=
+  memLp_count_iff.2 ⟨(memℓp_zero c.hasFiniteSupport).of_exponent_ge zero_le,
+    (countable_range _).isSeparable⟩
+
 /-- `m` maps `𝓕ℓ^p` into `𝓕L^p`, as a bounded operator. For `p > 2` the product of `m` and an
 element of `𝓕ℓ^p` has no meaning in general, so the inequality is for trigonometric polynomials. -/
 def IsPeriodicMultiplier (p : ℝ≥0∞) (m : E n → ℂ) : Prop :=
@@ -165,16 +171,11 @@ theorem IsPeriodicMultiplier.exists_le_of_summable
         C * eLpNorm c p Measure.count := by
   obtain ⟨C, hC⟩ := h
   refine ⟨C, fun c hcs ↦ ?_⟩
-  have hmint : Integrable m := by
-    have h1 : IntegrableOn m (tsupport m) volume :=
-      IntegrableOn.of_bound hc.measure_lt_top hm.restrict B (ae_restrict_of_ae hB)
-    exact h1.integrable_of_forall_notMem_eq_zero fun x hx ↦ image_eq_zero_of_notMem_tsupport hx
+  have hmint := integrable_of_ae_bound_of_hasCompactSupport hm hB hc
   obtain ⟨s, hs⟩ := Filter.exists_seq_tendsto (atTop : Filter (Finset (Fin n → ℤ)))
   set e : (Fin n → ℤ) → E n → ℂ := fun k ξ ↦ Real.fourierChar (-⟪latticePt k, ξ⟫) with he
   have hen : ∀ k ξ, ‖e k ξ‖ = 1 := fun k ξ ↦ by simp [he]
-  have hec : ∀ k, Continuous (e k) := fun k ↦
-    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-      (continuous_const.inner continuous_id).neg)
+  have hec : ∀ k, Continuous (e k) := fun k ↦ by fun_prop
   set cN : ℕ → (Fin n → ℤ) →₀ ℂ := fun N ↦ Finsupp.indicator (s N) fun k _ ↦ c k with hcN
   have htrig : ∀ N ξ, trigPoly (cN N) ξ = ∑ k ∈ s N, c k * e k ξ := by
     intro N ξ
@@ -197,10 +198,6 @@ theorem IsPeriodicMultiplier.exists_le_of_summable
       (continuous_finsetSum _ fun k _ ↦ continuous_const.mul (hec k)).aestronglyMeasurable
       (.of_forall fun ξ ↦ ?_)
     exact (norm_sum_le _ _).trans_eq (by simp [hen])
-  have hcont : ∀ F : E n → ℂ, Integrable F → Continuous (𝓕⁻ F) := fun F hF ↦ by
-    rw [Real.fourierInv_eq_fourier_comp_neg]
-    exact ((Measure.measurePreserving_neg volume).integrable_comp_of_integrable
-      hF).continuous_fourier
   have hlim : ∀ x, Tendsto (fun N ↦ 𝓕⁻ (fun ξ ↦ m ξ * trigPoly (cN N) ξ) x) atTop
       (𝓝 (𝓕⁻ (fun ξ ↦ m ξ * S ξ) x)) := by
     intro x
@@ -217,8 +214,8 @@ theorem IsPeriodicMultiplier.exists_le_of_summable
     · simp only [htrig]
       exact (((hsum ξ).hasSum.comp hs).const_mul (m ξ)).const_smul _
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm
-    (fun N ↦ (hcont _ (hNint N)).aestronglyMeasurable) _
-    (hcont _ hSint).aestronglyMeasurable (.of_forall hlim)).trans ?_
+    (fun N ↦ (hNint N).continuous_fourierInv.aestronglyMeasurable) _
+    hSint.continuous_fourierInv.aestronglyMeasurable (.of_forall hlim)).trans ?_
   refine liminf_le_of_frequently_le' (Frequently.of_forall fun N ↦ ?_)
   refine (hC (cN N)).trans ?_
   gcongr
@@ -228,7 +225,8 @@ theorem IsPeriodicMultiplier.exists_le_of_summable
   rw [this]
   exact eLpNorm_indicator_le _ (s N).measurableSet.nullMeasurableSet
 
-/-- Lemma 3.1, (a) ⇒ (b). -/
+/-- Lemma 3.1, (a) ⇒ (b): a multiplier of `𝓕L^p` with compact support is a periodic
+multiplier. -/
 private theorem IsMultiplier.isPeriodicMultiplier (hp : 1 ≤ p) (hc : HasCompactSupport m)
     (h : IsMultiplier p m) : IsPeriodicMultiplier p m := by
   obtain ⟨C, hC⟩ := h
@@ -251,11 +249,7 @@ private theorem IsMultiplier.isPeriodicMultiplier (hp : 1 ≤ p) (hc : HasCompac
     have htr : ∀ k : Fin n → ℤ, 𝓕 (fun x ↦ θ (x - latticePt k)) ξ =
         Real.fourierChar (-⟪latticePt k, ξ⟫) * 𝓕 (θ : E n → ℂ) ξ := by
       intro k
-      have := congrFun (VectorFourier.fourierIntegral_comp_add_right Real.fourierChar volume
-        (innerₗ (E n)) (θ : E n → ℂ) (-latticePt k)) ξ
-      simp only [Function.comp_def, ← sub_eq_add_neg, map_neg, LinearMap.neg_apply,
-        innerₗ_apply_apply, Circle.smul_def, smul_eq_mul] at this
-      exact this
+      rw [TauCeti.fourier_comp_sub_const, Circle.smul_def, smul_eq_mul]
     have hint : ∀ k ∈ c.support, Integrable fun x : E n ↦
         Real.fourierChar (-⟪x, ξ⟫) • (c k * θ (x - latticePt k)) := fun k _ ↦
       (Real.fourierIntegral_convergent_iff ξ).2
@@ -272,24 +266,72 @@ private theorem IsMultiplier.isPeriodicMultiplier (hp : 1 ≤ p) (hc : HasCompac
     by_cases hξ : ξ ∈ tsupport m
     · rw [hFu, hθ1 ξ hξ, one_mul]
     · simp [image_eq_zero_of_notMem_tsupport hξ]
-  have hcL : MemLp (c : (Fin n → ℤ) → ℂ) p Measure.count := by
-    have hsupp : (c.support : Set (Fin n → ℤ)).indicator c = c := by
-      funext k
-      by_cases hk : k ∈ c.support
-      · simp [hk]
-      · simp [Finsupp.notMem_support_iff.1 hk]
-    have : IsFiniteMeasure (Measure.count.restrict (c.support : Set (Fin n → ℤ))) :=
-      ⟨by simp⟩
-    rw [← hsupp, memLp_indicator_iff_restrict c.support.measurableSet.nullMeasurableSet]
-    exact MemLp.of_bound Measurable.of_discrete.aestronglyMeasurable (∑ k ∈ c.support, ‖c k‖)
-      (ae_restrict_of_forall_mem c.support.measurableSet fun k hk ↦
-        Finset.single_le_sum (f := fun k ↦ ‖c k‖) (fun _ _ ↦ norm_nonneg _) hk)
   have := hC u
   rw [hmul, husynth] at this
   refine this.trans ?_
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
-  exact hC' c hcL
+  exact hC' c (memLp_finsupp p c)
+
+/-- The samples on `ℤⁿ` of a piece of `f` with spectrum near `z` are controlled by `‖f‖_p`: if
+`F = χ 𝓕f`, then `‖(𝓕⁻F(k))_k‖_p ≤ C ‖f‖_p` (Lemma 2.1 applied to `𝓕⁻F = f ⋆ 𝓕⁻χ`). -/
+private theorem exists_eLpNorm_samples_le (hp : 1 ≤ p) (z : E n) (χ : 𝓢(E n, ℂ))
+    (hχ : Function.support χ ⊆ Metric.closedBall z (1 / 8)) :
+    ∃ C : ℝ≥0, ∀ f F : 𝓢(E n, ℂ), (∀ ξ, F ξ = χ ξ * 𝓕 (f : E n → ℂ) ξ) →
+      eLpNorm (fun k : Fin n → ℤ ↦ 𝓕⁻ (F : E n → ℂ) (latticePt k)) p Measure.count ≤
+        C * eLpNorm f p volume := by
+  obtain ⟨S, hS⟩ := exists_sampleNorm_le (n := n) hp (isCompact_closedBall z (1 / 8))
+    isSeparatedFor_lattice
+  set θ : 𝓢(E n, ℂ) := 𝓕⁻ χ with hθ
+  have hθ1 : eLpNorm θ 1 volume ≠ ∞ := (θ.memLp 1 one_ne_zero volume).eLpNorm_ne_top
+  refine ⟨S * (eLpNorm θ 1 volume).toNNReal, fun f F hF ↦ ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hθ1, mul_assoc]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hg : 𝓕⁻ (F : E n → ℂ) = conv f θ := by
+    rw [← fourierInv_fourier_coe f, conv_fourierInv (integrable_fourier_coe f), hθ,
+      fourier_coe_fourierInv]
+    exact congrArg _ (funext fun ξ ↦ by rw [hF, mul_comm])
+  have hgPW : 𝓕⁻ (F : E n → ℂ) ∈ PW p (Metric.closedBall z (1 / 8)) := by
+    refine fourierInv_mem_PW F (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall) hp0
+    rw [Function.mem_support, hF] at hξ
+    exact hχ (Function.mem_support.2 (left_ne_zero_of_mul hξ))
+  rw [← sampleNorm_lattice]
+  refine (hS _ hgPW).trans ?_
+  rw [hg]
+  gcongr
+  exact eLpNorm_conv_le hp (f.memLp p hp0 volume) θ
+
+/-- The Poisson step of Lemma 3.1: if `F` is supported in the ball of radius `1/8` around `z`,
+then `F` is the Fourier series with coefficients `𝓕⁻F(k)` times a bump function, since the other
+translates of the ball do not meet the support of the bump. -/
+private theorem contDiffBump_mul_tsum_eq {z : E n} (β : ContDiffBump z) (hin : β.rIn = 1 / 8)
+    (hout : β.rOut = 1 / 4) (F : 𝓢(E n, ℂ)) (hF : ∀ ξ, F ξ ≠ 0 → dist ξ z ≤ 1 / 8) (ξ : E n) :
+    (β ξ : ℂ) * ∑' k : Fin n → ℤ,
+      𝓕⁻ (F : E n → ℂ) (latticePt k) * Real.fourierChar (-⟪latticePt k, ξ⟫) = F ξ := by
+  rw [tsum_fourierInv_latticePt_mul_fourierChar]
+  by_cases hξ : dist ξ z < 1 / 4
+  · have hG : ∑' k : Fin n → ℤ, F (ξ + latticePt k) = F ξ := by
+      rw [tsum_eq_single 0]
+      · rw [latticePt_zero, add_zero]
+      intro k hk
+      by_contra hne
+      have h1 := hF _ hne
+      have h2 := one_le_norm_latticePt hk
+      have h3 : ‖latticePt k‖ ≤ dist (ξ + latticePt k) z + dist ξ z := by
+        rw [dist_eq_norm, dist_eq_norm]
+        refine le_trans (le_of_eq ?_) (norm_sub_le _ _)
+        congr 1
+        abel
+      linarith
+    rw [hG]
+    by_cases h0 : F ξ = 0
+    · rw [h0, mul_zero]
+    rw [β.one_of_mem_closedBall (by rw [hin]; exact Metric.mem_closedBall.2 (hF ξ h0)),
+      Complex.ofReal_one, one_mul]
+  · have h0 : F ξ = 0 := by
+      by_contra h0
+      exact hξ ((hF ξ h0).trans_lt (by norm_num))
+    rw [h0, β.zero_of_le_dist (hout ▸ not_lt.1 hξ), Complex.ofReal_zero, zero_mul]
 
 /-- Lemma 3.1, (b) ⇒ (a), for a piece of the symbol localized near the point `z`. -/
 private theorem IsPeriodicMultiplier.exists_le_of_local (hp : 1 ≤ p)
@@ -300,131 +342,55 @@ private theorem IsPeriodicMultiplier.exists_le_of_local (hp : 1 ≤ p)
       eLpNorm (𝓕⁻ fun ξ ↦ m ξ * (χ ξ * 𝓕 (f : E n → ℂ) ξ)) p volume ≤
         C * eLpNorm f p volume := by
   obtain ⟨P, hP⟩ := h.exists_le_of_summable hm hB hc
-  obtain ⟨S, hS⟩ := exists_sampleNorm_le (n := n) hp (isCompact_closedBall z (1 / 8))
-    isSeparatedFor_lattice
+  obtain ⟨S, hS⟩ := exists_eLpNorm_samples_le hp z χ hχ
   set β : ContDiffBump z := ⟨1 / 8, 1 / 4, by norm_num, by norm_num⟩
   have hβc : HasCompactSupport fun ξ ↦ (β ξ : ℂ) :=
     β.hasCompactSupport.comp_left Complex.ofReal_zero
   set χ' : 𝓢(E n, ℂ) :=
     hβc.toSchwartzMap (Complex.ofRealCLM.contDiff.comp β.contDiff)
-  have hχ'x : ∀ ξ, χ' ξ = (β ξ : ℂ) := fun _ ↦ rfl
-  set θ : 𝓢(E n, ℂ) := 𝓕⁻ χ with hθ
   set θ' : 𝓢(E n, ℂ) := 𝓕⁻ χ' with hθ'
-  have hFθ : 𝓕 (θ : E n → ℂ) = χ := by
-    rw [← SchwartzMap.fourier_coe, hθ, FourierTransform.fourier_fourierInv_eq]
-  have hFθ' : 𝓕 (θ' : E n → ℂ) = χ' := by
-    rw [← SchwartzMap.fourier_coe, hθ', FourierTransform.fourier_fourierInv_eq]
-  set A : ℝ≥0∞ := eLpNorm θ 1 volume
-  set A' : ℝ≥0∞ := eLpNorm θ' 1 volume with hA'
-  have htop : A' * (P * (S * A)) ≠ ∞ :=
-    ENNReal.mul_ne_top (θ'.memLp 1 one_ne_zero volume).eLpNorm_ne_top
-      (ENNReal.mul_ne_top ENNReal.coe_ne_top
-        (ENNReal.mul_ne_top ENNReal.coe_ne_top (θ.memLp 1 one_ne_zero volume).eLpNorm_ne_top))
-  refine ⟨(A' * (P * (S * A))).toNNReal, fun f ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal htop]
+  have hθ'1 : eLpNorm θ' 1 volume ≠ ∞ := (θ'.memLp 1 one_ne_zero volume).eLpNorm_ne_top
+  refine ⟨(eLpNorm θ' 1 volume).toNNReal * (P * S), fun f ↦ ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hθ'1, ENNReal.coe_mul]
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hFfi : Integrable (𝓕 (f : E n → ℂ)) := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 f).integrable
-  have hFf : ContDiff ℝ (⊤ : ℕ∞) (𝓕 (f : E n → ℂ)) := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 f).smooth ⊤
   have hFc : HasCompactSupport fun ξ ↦ χ ξ * 𝓕 (f : E n → ℂ) ξ :=
     (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall z (1 / 8))
       hχ).mul_right
+  have hFf : ContDiff ℝ (⊤ : ℕ∞) (𝓕 (f : E n → ℂ)) := by
+    rw [← SchwartzMap.fourier_coe]
+    exact (𝓕 f).smooth ⊤
   set F : 𝓢(E n, ℂ) := hFc.toSchwartzMap ((χ.smooth ⊤).mul hFf)
   have hFx : ∀ ξ, F ξ = χ ξ * 𝓕 (f : E n → ℂ) ξ := fun _ ↦ rfl
   have hFsupp : ∀ ξ, F ξ ≠ 0 → dist ξ z ≤ 1 / 8 := fun ξ hξ ↦
     hχ (Function.mem_support.2 (left_ne_zero_of_mul (hFx ξ ▸ hξ)))
-  set g : 𝓢(E n, ℂ) := 𝓕⁻ F with hg
-  have hgconv : (g : E n → ℂ) = conv f θ := by
-    have hinv : 𝓕⁻ (𝓕 (f : E n → ℂ)) = (f : E n → ℂ) := by
-      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-        FourierTransform.fourierInv_fourier_eq]
-    rw [← hinv, conv_fourierInv hFfi, hFθ, hg, SchwartzMap.fourierInv_coe]
-    exact congrArg _ (funext fun ξ ↦ by rw [hFx, mul_comm])
-  have hgle : eLpNorm g p volume ≤ A * eLpNorm f p volume := by
-    rw [hgconv]
-    exact eLpNorm_conv_le hp (f.memLp p hp0 volume) θ
-  have hgPW : (g : E n → ℂ) ∈ PW p (Metric.closedBall z (1 / 8)) := by
-    have hsub : tsupport F ⊆ Metric.closedBall z (1 / 8) :=
-      closure_minimal (fun ξ hξ ↦ hFsupp ξ hξ) Metric.isClosed_closedBall
-    have := fourierInv_mem_PW F hsub hp0
-    rwa [← SchwartzMap.fourierInv_coe] at this
-  set c : (Fin n → ℤ) → ℂ := fun k ↦ g (latticePt k) with hcdef
+  set c : (Fin n → ℤ) → ℂ := fun k ↦ 𝓕⁻ (F : E n → ℂ) (latticePt k) with hcdef
   have hcsum : Summable fun k ↦ ‖c k‖ := by
-    simpa [hcdef] using summable_norm_latticePt g 0
-  have hcle : eLpNorm c p Measure.count ≤ S * (A * eLpNorm f p volume) := by
-    rw [hcdef, ← sampleNorm_lattice]
-    exact (hS _ hgPW).trans (by gcongr)
-  set G : E n → ℂ := fun ξ ↦ ∑' k, c k * Real.fourierChar (-⟪latticePt k, ξ⟫) with hG
-  have hpois : ∀ ξ, G ξ = ∑' k : Fin n → ℤ, F (ξ + latticePt k) := by
-    intro ξ
-    rw [tsum_latticePt_eq F ξ, hG, ← (Equiv.neg (Fin n → ℤ)).tsum_eq]
-    refine tsum_congr fun k ↦ ?_
-    have h1 : 𝓕 (F : E n → ℂ) (latticePt (-k)) = c k := by
-      have hgF : (g : E n → ℂ) = 𝓕⁻ (F : E n → ℂ) := by rw [hg, SchwartzMap.fourierInv_coe]
-      change _ = g (latticePt k)
-      rw [hgF, Real.fourierInv_eq_fourier_neg, latticePt_neg]
-    rw [Equiv.neg_apply, h1]
-    simp [inner_neg_right, real_inner_comm]
-  have hχG : ∀ ξ, χ' ξ * G ξ = F ξ := by
-    intro ξ
-    by_cases hξ : dist ξ z < 1 / 4
-    · have hG0 : G ξ = F ξ := by
-        rw [hpois, tsum_eq_single 0]
-        · rw [latticePt_zero, add_zero]
-        intro k hk
-        by_contra hne
-        have h1 := hFsupp _ hne
-        obtain ⟨i, hi⟩ := Function.ne_iff.1 hk
-        have h2 : (1 : ℝ) ≤ ‖latticePt k‖ := by
-          refine le_trans ?_ (PiLp.norm_apply_le (latticePt k) i)
-          simp only [latticePt, Real.norm_eq_abs]
-          exact_mod_cast Int.one_le_abs hi
-        have h3 : ‖latticePt k‖ ≤ dist (ξ + latticePt k) z + dist ξ z := by
-          rw [dist_eq_norm, dist_eq_norm]
-          refine le_trans (le_of_eq ?_) (norm_sub_le _ _)
-          congr 1
-          abel
-        linarith
-      rw [hG0]
-      by_cases h0 : F ξ = 0
-      · rw [h0, mul_zero]
-      rw [hχ'x, β.one_of_mem_closedBall (Metric.mem_closedBall.2 (hFsupp ξ h0)),
-        Complex.ofReal_one, one_mul]
-    · have h0 : F ξ = 0 := by
-        by_contra h0
-        exact hξ ((hFsupp ξ h0).trans_lt (by norm_num))
-      rw [h0, hχ'x, β.zero_of_le_dist (not_lt.1 hξ), Complex.ofReal_zero, zero_mul]
-  have hmint : Integrable m := by
-    have h1 : IntegrableOn m (tsupport m) volume :=
-      IntegrableOn.of_bound hc.measure_lt_top hm.restrict B (ae_restrict_of_ae hB)
-    exact h1.integrable_of_forall_notMem_eq_zero fun x hx ↦ image_eq_zero_of_notMem_tsupport hx
+    simpa [hcdef, SchwartzMap.fourierInv_coe] using summable_norm_latticePt (𝓕⁻ F) 0
+  set G : E n → ℂ := fun ξ ↦ ∑' k, c k * Real.fourierChar (-⟪latticePt k, ξ⟫)
+  have hχG : ∀ ξ, χ' ξ * G ξ = F ξ := contDiffBump_mul_tsum_eq β rfl rfl F hFsupp
   have hGcont : Continuous G :=
-    continuous_tsum (fun k ↦ continuous_const.mul (continuous_subtypeVal.comp
-      (Real.continuous_fourierChar.comp (continuous_const.inner continuous_id).neg)))
-      hcsum fun k ξ ↦ by simp
+    continuous_tsum (fun k ↦ by fun_prop) hcsum fun k ξ ↦ by simp
   have hmG : Integrable fun ξ ↦ m ξ * G ξ := by
-    refine hmint.mul_bdd (c := ∑' k, ‖c k‖) hGcont.aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
+    refine (integrable_of_ae_bound_of_hasCompactSupport hm hB hc).mul_bdd (c := ∑' k, ‖c k‖)
+      hGcont.aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
     exact (norm_tsum_le_tsum_norm (by simpa using hcsum)).trans_eq (by simp)
-  have hmGle : eLpNorm (𝓕⁻ fun ξ ↦ m ξ * G ξ) p volume ≤
-      P * (S * (A * eLpNorm f p volume)) := (hP c hcsum).trans (by gcongr)
+  have hmGle : eLpNorm (𝓕⁻ fun ξ ↦ m ξ * G ξ) p volume ≤ P * (S * eLpNorm f p volume) :=
+    (hP c hcsum).trans (by gcongr; exact hS f F hFx)
   have hmGp : MemLp (𝓕⁻ fun ξ ↦ m ξ * G ξ) p volume := by
     refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hmGle.trans_lt ?_)
-    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      (ENNReal.mul_lt_top (θ.memLp 1 one_ne_zero volume).eLpNorm_lt_top
-        (f.memLp p hp0 volume).eLpNorm_lt_top))
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top (f.memLp p hp0 volume).eLpNorm_lt_top)
   have hfinal : (𝓕⁻ fun ξ ↦ m ξ * (χ ξ * 𝓕 (f : E n → ℂ) ξ)) =
       conv (𝓕⁻ fun ξ ↦ m ξ * G ξ) θ' := by
-    rw [conv_fourierInv hmG, hFθ']
+    rw [conv_fourierInv hmG, hθ', fourier_coe_fourierInv]
     exact congrArg _ (funext fun ξ ↦ by rw [← hFx, ← hχG]; ring)
   rw [hfinal]
   refine (eLpNorm_conv_le hp hmGp θ').trans ?_
-  rw [← hA', mul_assoc A', mul_assoc (P : ℝ≥0∞), mul_assoc (S : ℝ≥0∞)]
+  rw [mul_assoc (eLpNorm θ' 1 volume), mul_assoc (P : ℝ≥0∞)]
   gcongr
 
-/-- Lemma 3.1, (b) ⇒ (a). -/
+/-- Lemma 3.1, (b) ⇒ (a): a bounded periodic multiplier with compact support is a multiplier of
+`𝓕L^p`; the symbol is split by a smooth partition of unity. -/
 private theorem IsPeriodicMultiplier.isMultiplier (hp : 1 ≤ p)
     (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m)
     (h : IsPeriodicMultiplier p m) : IsMultiplier p m := by
@@ -469,9 +435,7 @@ private theorem IsPeriodicMultiplier.isMultiplier (hp : 1 ≤ p)
   choose C hC using fun i ↦
     h.exists_le_of_local hp hm hB hc (z i) (χ i) (hρsupp i)
   refine ⟨∑ i, C i, fun f ↦ ?_⟩
-  have hFfi : Integrable (𝓕 (f : E n → ℂ)) := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 f).integrable
+  have hFfi := integrable_fourier_coe f
   set H : Fin M → E n → ℂ := fun i ξ ↦ m ξ * (χ i ξ * 𝓕 (f : E n → ℂ) ξ) with hH
   have hHint : ∀ i, Integrable (H i) := by
     intro i
@@ -495,18 +459,10 @@ private theorem IsPeriodicMultiplier.isMultiplier (hp : 1 ≤ p)
   rw [ENNReal.ofNNReal_finsetSum, Finset.sum_mul]
   exact Finset.sum_le_sum fun i _ ↦ hC i f
 
-/-- **Lemma 3.1**. -/
+/-- **Lemma 3.1**: a bounded symbol `m` with compact support is a multiplier of `𝓕L^p` if and
+only if it maps `𝓕ℓ^p` into `𝓕L^p`. -/
 theorem isMultiplier_iff_isPeriodicMultiplier (hp : 1 ≤ p)
     (hm : AEStronglyMeasurable m volume) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (hc : HasCompactSupport m) :
     IsMultiplier p m ↔ IsPeriodicMultiplier p m :=
   ⟨fun h ↦ h.isPeriodicMultiplier hp hc, fun h ↦ h.isMultiplier hp hm hB hc⟩
-/-!
-## Implementation notes
-
-* (b) ⇒ (a) of Lemma 3.1 uses a smooth partition of unity subordinate to balls of radius `1/8`
-  (the paper takes cubes of side one, in the normalization with period `2π`), and the Poisson
-  formula is applied to `χ 𝓕f` itself.
-* The duality `p ↔ q` goes through `TauCeti.eLpNorm_fourierInv_precomp_fourier_le`.
--/
-
 end StableSampling
