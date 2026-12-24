@@ -13,11 +13,6 @@ public import TauCeti.Analysis.Fourier.VanDerCorput
 
 The remark after Lemma 2.4: for `K = {|ξ| = 1}` in the plane and `p > 4`, the Schwartz functions
 are not dense in `E_K^p`.
-
-## Implementation notes
-
-The decay of `circleWave` is obtained from van der Corput's lemma on the eight arcs of length
-`π / 4`, according to the sign of `cos (2t)`.
 -/
 
 open Set Filter Topology MeasureTheory AnalysisToolkit
@@ -32,7 +27,7 @@ def circleWave (x : E 2) : ℂ :=
   ∫ t in (0 : ℝ)..2 * Real.pi, Real.fourierChar (x 0 * Real.cos t + x 1 * Real.sin t)
 
 /-- Van der Corput on an interval where `cos (2x) ≥ 0`: second derivative of the phase. -/
-private lemma norm_integral_cexp_cos_le {a b t : ℝ} (hab : a < b) (ht : 0 < t)
+private lemma norm_integral_cexp_cos_le_of_nonneg {a b t : ℝ} (hab : a < b) (ht : 0 < t)
     (h : ∀ x ∈ Icc a b, 0 ≤ Real.cos (2 * x)) :
     ‖∫ x in a..b, Complex.exp (t * Real.cos x * Complex.I)‖ ≤ 6 * (t / 2) ^ (-(1 / 2) : ℝ) := by
   have := TauCeti.norm_integral_cexp_le_of_le_abs_iteratedDerivWithin (k := 2) (φ := Real.cos)
@@ -51,7 +46,7 @@ private lemma norm_integral_cexp_cos_le {a b t : ℝ} (hab : a < b) (ht : 0 < t)
   exact this
 
 /-- Van der Corput on an interval where `cos (2x) ≤ 0`: first derivative of the phase. -/
-private lemma norm_integral_cexp_sin_le {a b t : ℝ} (hab : a ≤ b) (ht : 0 < t)
+private lemma norm_integral_cexp_cos_le_of_nonpos {a b t : ℝ} (hab : a ≤ b) (ht : 0 < t)
     (h : ∀ x ∈ Icc a b, Real.cos (2 * x) ≤ 0)
     (hmono : MonotoneOn Real.sin (Icc a b) ∨ AntitoneOn Real.sin (Icc a b)) :
     ‖∫ x in a..b, Complex.exp (t * Real.cos x * Complex.I)‖ ≤ 4 / t := by
@@ -67,7 +62,8 @@ private lemma norm_integral_cexp_sin_le {a b t : ℝ} (hab : a ≤ b) (ht : 0 < 
   rw [abs_of_pos ht] at this
   exact this.trans_eq (by ring)
 
-/-- The decay of the Bessel integral. -/
+/-- The decay of the Bessel integral `∫₀^{2π} e^{it cos x} dx`, from van der Corput's lemma on the
+eight arcs of length `π / 4`. -/
 private lemma norm_integral_cexp_cos_two_pi_le {t : ℝ} (ht : 0 < t) :
     ‖∫ x in (0 : ℝ)..2 * Real.pi, Complex.exp (t * Real.cos x * Complex.I)‖
       ≤ 24 * (t / 2) ^ (-(1 / 2) : ℝ) + 16 / t := by
@@ -95,11 +91,11 @@ private lemma norm_integral_cexp_cos_two_pi_le {t : ℝ} (ht : 0 < t) :
   have mono := Real.strictMonoOn_sin.monotoneOn
   have A : ∀ a b : ℝ, a < b → (∀ x ∈ Icc a b, 0 ≤ Real.cos (2 * x)) →
       ‖∫ x in a..b, F x‖ ≤ 6 * (t / 2) ^ (-(1 / 2) : ℝ) :=
-    fun a b hab h ↦ norm_integral_cexp_cos_le hab ht h
+    fun a b hab h ↦ norm_integral_cexp_cos_le_of_nonneg hab ht h
   have B : ∀ a b : ℝ, a ≤ b → (∀ x ∈ Icc a b, Real.cos (2 * x) ≤ 0) →
       (MonotoneOn Real.sin (Icc a b) ∨ AntitoneOn Real.sin (Icc a b)) →
       ‖∫ x in a..b, F x‖ ≤ 4 / t :=
-    fun a b hab h hm ↦ norm_integral_cexp_sin_le hab ht h hm
+    fun a b hab h hm ↦ norm_integral_cexp_cos_le_of_nonpos hab ht h hm
   have h0 : ‖∫ x in c 0..c 1, F x‖ ≤ 6 * (t / 2) ^ (-(1 / 2) : ℝ) := by
     refine A _ _ (by simp only [hc]; push_cast; linarith) fun x hx ↦ ?_
     simp only [hc, mem_Icc] at hx; push_cast at hx
@@ -178,11 +174,13 @@ private lemma circleWave_eq (x : E 2) :
     show 2 * Real.pi - z.arg = (0 - z.arg) + 2 * Real.pi by ring,
     hper.intervalIntegral_add_eq _ 0, zero_add]
 
+/-- The trivial bound of `circleWave` by the length of the circle. -/
 private lemma norm_circleWave_le_two_pi (x : E 2) : ‖circleWave x‖ ≤ 2 * Real.pi := by
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) fun t _ ↦ ?_).trans_eq ?_
   · exact (Circle.norm_coe _).le
   · rw [sub_zero, abs_of_pos Real.two_pi_pos, one_mul]
 
+/-- `circleWave` is continuous. -/
 private lemma continuous_circleWave : Continuous circleWave := by
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ _ _
   refine continuous_subtypeVal.comp (Real.continuous_fourierChar.comp ?_)
@@ -191,6 +189,7 @@ private lemma continuous_circleWave : Continuous circleWave := by
   exact ((h 0).mul (Real.continuous_cos.comp continuous_snd)).add
     ((h 1).mul (Real.continuous_sin.comp continuous_snd))
 
+/-- `circleWave` decays like `|x|^(-1/2)` at infinity. -/
 theorem exists_norm_circleWave_le :
     ∃ C : ℝ, ∀ x : E 2, ‖circleWave x‖ ≤ C * (1 + ‖x‖) ^ (-(1 / 2) : ℝ) := by
   refine ⟨64, fun x ↦ ?_⟩
@@ -226,6 +225,7 @@ theorem exists_norm_circleWave_le :
     calc ‖circleWave x‖ * √(1 + r) ≤ 32 * (√r)⁻¹ * (2 * √r) := by gcongr
       _ = 64 := by field_simp; ring
 
+/-- `circleWave` belongs to `PW p` of the unit circle for `p > 4`. -/
 theorem circleWave_mem_PW {p : ℝ≥0∞} (hp : 4 < p) :
     circleWave ∈ PW p (Metric.sphere (0 : E 2) 1) := by
   refine ⟨continuous_circleWave, ?_, fun φ _ hφ ↦ ?_⟩
@@ -293,6 +293,7 @@ theorem circleWave_mem_PW {p : ℝ≥0∞} (hp : 4 < p) :
     rw [← integral_integral_swap hprod]
     simp [hinner]
 
+/-- `circleWave` is not the zero function: its value at the origin is `2π`. -/
 theorem circleWave_ne_zero : circleWave ≠ 0 := by
   intro h
   have := congr_fun h 0

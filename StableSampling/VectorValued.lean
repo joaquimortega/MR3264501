@@ -9,11 +9,6 @@ public import Mathlib
 
 /-!
 # Square functions (Marcinkiewicz and Zygmund)
-
-## Implementation notes
-
-No Khintchine inequality is used: the `p`-th powers of `‖∑ wᵢ hᵢ x‖` are averaged over the
-unit ball of `EuclideanSpace ℂ ι`, which gives the square function by unitary invariance.
 -/
 
 open Set Filter Topology MeasureTheory
@@ -31,6 +26,7 @@ variable {ι : Type*} [Fintype ι]
 private def ballMoment (r : ℝ) (v : EuclideanSpace ℂ ι) : ℝ≥0∞ :=
   ∫⁻ w in Metric.ball (0 : EuclideanSpace ℂ ι) 1, ‖inner ℂ v w‖ₑ ^ r
 
+/-- The moment is invariant under the unitary maps. -/
 private lemma ballMoment_unit {r : ℝ} {u u' : EuclideanSpace ℂ ι}
     (U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι) (hU : U u = u') :
     ballMoment r u' = ballMoment r u := by
@@ -45,6 +41,7 @@ private lemma ballMoment_unit {r : ℝ} {u u' : EuclideanSpace ℂ ι}
   refine lintegral_congr fun w ↦ ?_
   rw [hV, ← hU, ← U.inner_map_map u (U.symm w), U.apply_symm_apply]
 
+/-- A unitary map sends a basis vector to any given unit vector. -/
 private lemma exists_isometry_apply_single [DecidableEq ι] (i₀ : ι) {u : EuclideanSpace ℂ ι}
     (hu : ‖u‖ = 1) :
     ∃ U : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι, U (EuclideanSpace.single i₀ 1) = u := by
@@ -56,6 +53,8 @@ private lemma exists_isometry_apply_single [DecidableEq ι] (i₀ : ι) {u : Euc
   rw [← EuclideanSpace.basisFun_apply, OrthonormalBasis.equiv_apply_basis, Equiv.refl_apply]
   exact hb i₀ rfl
 
+/-- The `r`-th moment of `⟪v, ·⟫` on the unit ball is a constant, neither zero nor infinite,
+times `‖v‖ ^ r`. -/
 private lemma exists_ballMoment_eq [Nonempty ι] {r : ℝ} (hr : 0 < r) :
     ∃ κ : ℝ≥0∞, κ ≠ 0 ∧ κ ≠ ∞ ∧
       ∀ v : EuclideanSpace ℂ ι, ballMoment r v = κ * ‖v‖ₑ ^ r := by

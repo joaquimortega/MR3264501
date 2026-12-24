@@ -7,6 +7,8 @@ module
 
 public import StableSampling.MainTheorem
 public import StableSampling.Fefferman
+public import TauCeti.Analysis.Calculus.ContDiff.Indicator
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # A fundamental domain without stable sampling (Section 4)
@@ -29,24 +31,26 @@ def exampleSet : Set (E 2) :=
 /-- The height `h(t) = √(1/4 - (t - 1/2)²)` of the half circles. -/
 private def height (t : ℝ) : ℝ := √(1 / 4 - (t - 1 / 2) ^ 2)
 
+/-- The height of the half circles is continuous. -/
 private theorem continuous_height : Continuous height := by
   unfold height
   fun_prop
 
+/-- The height is nonnegative. -/
 private theorem height_nonneg (t : ℝ) : 0 ≤ height t := Real.sqrt_nonneg _
 
+/-- The height is at most the radius `1/2`. -/
 private theorem height_le (t : ℝ) : height t ≤ 1 / 2 := by
   refine Real.sqrt_le_iff.2 ⟨by norm_num, ?_⟩
   nlinarith [sq_nonneg (t - 1 / 2)]
 
-private theorem continuous_coord (i : Fin 2) : Continuous fun x : E 2 ↦ x i :=
-  PiLp.continuous_apply 2 _ i
-
+/-- The squared distance in the plane, in coordinates. -/
 private theorem dist_sq_two (x : E 2) (a b : ℝ) :
     dist x !₂[a, b] ^ 2 = (x 0 - a) ^ 2 + (x 1 - b) ^ 2 := by
   rw [EuclideanSpace.dist_sq_eq]
   simp [Fin.sum_univ_two, Real.dist_eq, sq_abs]
 
+/-- The equation of a closed disc of radius `1/2` centred on the line `x₀ = 1/2`. -/
 private theorem mem_closedBall_half (x : E 2) (b : ℝ) :
     x ∈ Metric.closedBall !₂[1 / 2, b] (1 / 2) ↔
       (x 0 - 1 / 2) ^ 2 + (x 1 - b) ^ 2 ≤ 1 / 4 := by
@@ -54,6 +58,7 @@ private theorem mem_closedBall_half (x : E 2) (b : ℝ) :
     dist_sq_two]
   norm_num
 
+/-- The equation of an open disc of radius `1/2` centred on the line `x₀ = 1/2`. -/
 private theorem mem_ball_half (x : E 2) (b : ℝ) :
     x ∈ Metric.ball !₂[1 / 2, b] (1 / 2) ↔
       (x 0 - 1 / 2) ^ 2 + (x 1 - b) ^ 2 < 1 / 4 := by
@@ -99,18 +104,21 @@ private theorem mem_exampleSet (x : E 2) :
     · have : height (x 0) ^ 2 ≤ (1 - x 1) ^ 2 := pow_le_pow_left₀ hnn (by linarith) 2
       nlinarith
 
+/-- The set of the example is closed. -/
 private theorem isClosed_exampleSet : IsClosed exampleSet := by
   have h : exampleSet = {x : E 2 | 0 ≤ x 0} ∩ {x | x 0 ≤ 1} ∩ {x | -height (x 0) ≤ x 1} ∩
       {x | x 1 ≤ 1 - height (x 0)} := by
     ext x
     simp only [mem_exampleSet, mem_Icc, mem_inter_iff, mem_ofPred_eq, and_assoc]
-  have hh : Continuous fun x : E 2 ↦ height (x 0) := continuous_height.comp (continuous_coord 0)
+  have hh : Continuous fun x : E 2 ↦ height (x 0) :=
+    continuous_height.comp (PiLp.continuous_apply 2 _ 0)
   rw [h]
-  exact (((isClosed_le continuous_const (continuous_coord 0)).inter
-    (isClosed_le (continuous_coord 0) continuous_const)).inter
-    (isClosed_le hh.neg (continuous_coord 1))).inter
-    (isClosed_le (continuous_coord 1) (continuous_const.sub hh))
+  exact (((isClosed_le continuous_const (PiLp.continuous_apply 2 _ 0)).inter
+    (isClosed_le (PiLp.continuous_apply 2 _ 0) continuous_const)).inter
+    (isClosed_le hh.neg (PiLp.continuous_apply 2 _ 1))).inter
+    (isClosed_le (PiLp.continuous_apply 2 _ 1) (continuous_const.sub hh))
 
+/-- The set of the example is compact. -/
 theorem isCompact_exampleSet : IsCompact exampleSet := by
   refine Metric.isCompact_of_isClosed_isBounded isClosed_exampleSet
     ((Metric.isBounded_closedBall (x := (0 : E 2)) (r := 2)).subset fun x hx ↦ ?_)
@@ -125,6 +133,7 @@ theorem isCompact_exampleSet : IsCompact exampleSet := by
 private def bdry : Set (E 2) :=
   {x | x 0 = 0 ∨ x 0 = 1 ∨ x 1 = -height (x 0) ∨ x 1 = 1 - height (x 0)}
 
+/-- The two lines and the two graphs form a null set. -/
 private theorem volume_bdry : volume bdry = 0 := by
   set N : Set (ℝ × ℝ) := {y | y.1 = 0 ∨ y.1 = 1 ∨ y.2 = -height y.1 ∨ y.2 = 1 - height y.1}
     with hN
@@ -150,6 +159,7 @@ private theorem volume_bdry : volume bdry = 0 := by
   rw [this]
   exact (toFinite _).measure_zero _
 
+/-- The set of the example is a fundamental domain of the lattice `ℤ²`. -/
 theorem isFundDomain_exampleSet : IsFundDomain exampleSet := by
   refine ⟨Eventually.of_forall fun x ↦ ?_, fun k hk ↦ measure_mono_null ?_ volume_bdry⟩
   · set t : ℝ := x 0 - ⌊x 0⌋ with ht
@@ -184,6 +194,7 @@ theorem isFundDomain_exampleSet : IsFundDomain exampleSet := by
       · exact Or.inl (by linarith)
       · exact Or.inr (Or.inl (by linarith))
 
+/-- The frontier of the set lies on the two lines and the two graphs. -/
 private theorem frontier_exampleSet_subset : frontier exampleSet ⊆ bdry := by
   intro x hx
   rw [isClosed_exampleSet.frontier_eq] at hx
@@ -191,14 +202,15 @@ private theorem frontier_exampleSet_subset : frontier exampleSet ⊆ bdry := by
   by_contra hb
   simp only [bdry, mem_ofPred_eq, not_or] at hb
   obtain ⟨⟨a0, a1⟩, a2, a3⟩ := (mem_exampleSet x).1 hxK
-  have hh : Continuous fun x : E 2 ↦ height (x 0) := continuous_height.comp (continuous_coord 0)
+  have hh : Continuous fun x : E 2 ↦ height (x 0) :=
+    continuous_height.comp (PiLp.continuous_apply 2 _ 0)
   set W : Set (E 2) := {x | 0 < x 0} ∩ {x | x 0 < 1} ∩ {x | -height (x 0) < x 1} ∩
       {x | x 1 < 1 - height (x 0)}
   have hWo : IsOpen W :=
-    (((isOpen_lt continuous_const (continuous_coord 0)).inter
-    (isOpen_lt (continuous_coord 0) continuous_const)).inter
-    (isOpen_lt hh.neg (continuous_coord 1))).inter
-    (isOpen_lt (continuous_coord 1) (continuous_const.sub hh))
+    (((isOpen_lt continuous_const (PiLp.continuous_apply 2 _ 0)).inter
+    (isOpen_lt (PiLp.continuous_apply 2 _ 0) continuous_const)).inter
+    (isOpen_lt hh.neg (PiLp.continuous_apply 2 _ 1))).inter
+    (isOpen_lt (PiLp.continuous_apply 2 _ 1) (continuous_const.sub hh))
   have hWK : W ⊆ exampleSet := by
     rintro y ⟨⟨⟨b0, b1⟩, b2⟩, b3⟩
     exact (mem_exampleSet y).2 ⟨⟨le_of_lt b0, le_of_lt b1⟩, le_of_lt b2, le_of_lt b3⟩
@@ -206,6 +218,7 @@ private theorem frontier_exampleSet_subset : frontier exampleSet ⊆ bdry := by
     ⟨⟨⟨lt_of_le_of_ne a0 (Ne.symm hb.1), lt_of_le_of_ne a1 hb.2.1⟩,
       lt_of_le_of_ne a2 (Ne.symm hb.2.2.1)⟩, lt_of_le_of_ne a3 hb.2.2.2⟩)
 
+/-- The frontier of the set of the example is a null set. -/
 theorem volume_frontier_exampleSet : volume (frontier exampleSet) = 0 :=
   measure_mono_null frontier_exampleSet_subset volume_bdry
 
@@ -214,11 +227,13 @@ theorem volume_frontier_exampleSet : volume (frontier exampleSet) = 0 :=
 /-- The cusp `(0, 1)`. -/
 private def cusp : E 2 := !₂[0, 1]
 
+/-- The cusp belongs to the set. -/
 private theorem cusp_mem : cusp ∈ exampleSet := by
   refine (mem_exampleSet _).2 ?_
   have : height 0 = 0 := by norm_num [height]
   simp [cusp, this]
 
+/-- The cusp is a boundary point of the set. -/
 private theorem cusp_mem_frontier : cusp ∈ frontier exampleSet := by
   rw [isClosed_exampleSet.frontier_eq]
   refine ⟨cusp_mem, fun h ↦ ?_⟩
@@ -343,12 +358,15 @@ theorem not_isLocalEpigraph_exampleSet : ¬ IsLocalEpigraph exampleSet := by
 private def window : Set (E 2) :=
   {x | 0 < x 0} ∩ {x | x 0 < 1} ∩ {x | -(5 / 8) < x 1} ∩ {x | x 1 < 1 / 4}
 
+/-- The window is open. -/
 private theorem isOpen_window : IsOpen window :=
-  (((isOpen_lt continuous_const (continuous_coord 0)).inter
-    (isOpen_lt (continuous_coord 0) continuous_const)).inter
-    (isOpen_lt continuous_const (continuous_coord 1))).inter
-    (isOpen_lt (continuous_coord 1) continuous_const)
+  (((isOpen_lt continuous_const (PiLp.continuous_apply 2 _ 0)).inter
+    (isOpen_lt (PiLp.continuous_apply 2 _ 0) continuous_const)).inter
+    (isOpen_lt continuous_const (PiLp.continuous_apply 2 _ 1))).inter
+    (isOpen_lt (PiLp.continuous_apply 2 _ 1) continuous_const)
 
+/-- For every `s ∈ [0, 1]` there is a point of the lower half circle, inside the window, where the
+set blows up to the half plane with inner normal `(s, 1)`. -/
 private theorem exists_hasHalfSpaceBlowup_window (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
     ∃ x ∈ window, HasHalfSpaceBlowup exampleSet x
       (EuclideanSpace.single 1 1 + s • EuclideanSpace.single 0 1) := by
@@ -394,7 +412,7 @@ private theorem exists_hasHalfSpaceBlowup_window (s : ℝ) (hs : s ∈ Icc (0 : 
     push_cast
     ring
   · have : ∀ᶠ y in 𝓝 x, y 1 < 0 :=
-      (isOpen_lt (continuous_coord 1) continuous_const).mem_nhds
+      (isOpen_lt (PiLp.continuous_apply 2 _ 1) continuous_const).mem_nhds
         (show x 1 < 0 by rw [hx1]; linarith)
     filter_upwards [this] with y hy
     have hD : y ∈ exampleSet ↔ y ∈ Metric.closedBall c (1 / 2) := by
@@ -408,11 +426,14 @@ private theorem exists_hasHalfSpaceBlowup_window (s : ℝ) (hs : s ∈ Icc (0 : 
         nlinarith [sq_nonneg (y 0 - 1 / 2)]
     rw [hD, hc, mem_closedBall_half, hρ', sub_zero, sub_nonpos]
 
+/-- The indicator function of the set is not a multiplier even for test functions in the window,
+by Fefferman's argument. -/
 private theorem not_isRestrictedMultiplier_exampleSet {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞)
     (hp2 : p ≠ 2) : ¬ IsRestrictedMultiplier p exampleSet window :=
   not_isRestrictedMultiplier hp hp' hp2 isOpen_window (i := 1) (j := 0) (by decide)
     exists_hasHalfSpaceBlowup_window
 
+/-- **Section 4**: the indicator function of the set is not an `L^p` multiplier for `p ≠ 2`. -/
 theorem not_isMultiplier_exampleSet {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) (hp2 : p ≠ 2) :
     ¬ IsMultiplier p (chi exampleSet) := fun h ↦
   not_isRestrictedMultiplier_exampleSet hp hp' hp2 (h.isRestrictedMultiplier window)
@@ -422,6 +443,7 @@ theorem not_isMultiplier_exampleSet {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ �
 /-- The vector `e₁ = (0, 1)` of the lattice. -/
 private def shift : Fin 2 → ℤ := Pi.single 1 1
 
+/-- A point of the window outside the set is moved into it by the translation by `(0, 1)`. -/
 private theorem add_shift_mem {y : E 2} (hy : y ∈ window) (hyK : y ∉ exampleSet) :
     y + latticePt shift ∈ exampleSet := by
   obtain ⟨⟨⟨b0, b1⟩, b2⟩, b3⟩ := hy
@@ -438,82 +460,50 @@ private theorem add_shift_mem {y : E 2} (hy : y ∈ window) (hyK : y ∉ example
   have := height_nonneg (y 0)
   exact ⟨h0, by linarith, by linarith⟩
 
-/-- A test function that vanishes near the boundary can be cut along a closed set. -/
-private theorem exists_schwartz_indicator {K : Set (E 2)} (hK : IsClosed K)
-    (F : 𝓢(E 2, ℂ)) (hF : HasCompactSupport F) (hd : Disjoint (tsupport F) (frontier K)) :
-    ∃ G : 𝓢(E 2, ℂ), (G : E 2 → ℂ) = K.indicator F := by
-  have hsupp : HasCompactSupport (K.indicator (F : E 2 → ℂ)) :=
+/-- A test function that vanishes near the boundary can be cut along a set. -/
+private theorem exists_schwartz_indicator {n : ℕ} {K : Set (E n)} (F : 𝓢(E n, ℂ))
+    (hF : HasCompactSupport F) (hd : Disjoint (tsupport F) (frontier K)) :
+    ∃ G : 𝓢(E n, ℂ), (G : E n → ℂ) = K.indicator F := by
+  have hsupp : HasCompactSupport (K.indicator (F : E n → ℂ)) :=
     hF.mono (by rw [Set.support_indicator]; exact inter_subset_right)
-  have hsm : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (K.indicator (F : E 2 → ℂ)) := by
-    refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-    by_cases hx : x ∈ tsupport F
-    · have hxf : x ∉ frontier K := disjoint_left.1 hd hx
-      by_cases hxK : x ∈ K
-      · have hi : x ∈ interior K := by
-          by_contra h
-          exact hxf (hK.frontier_eq ▸ ⟨hxK, h⟩)
-        refine (F.smooth ⊤).contDiffAt.congr_of_eventuallyEq ?_
-        filter_upwards [isOpen_interior.mem_nhds hi] with y hy
-        exact indicator_of_mem (interior_subset hy) _
-      · refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
-        filter_upwards [hK.isOpen_compl.mem_nhds hxK] with y hy
-        exact indicator_of_notMem hy _
-    · refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
-      simp [hy]
-  exact ⟨hsupp.toSchwartzMap hsm, rfl⟩
+  exact ⟨hsupp.toSchwartzMap ((F.smooth ⊤).indicator_of_disjoint_frontier hd), rfl⟩
 
 /-- The translate of a test function, with its inverse Fourier transform on the lattice. -/
-private theorem exists_schwartz_translate (F : 𝓢(E 2, ℂ)) (k : Fin 2 → ℤ) :
-    ∃ G : 𝓢(E 2, ℂ), (∀ x, G x = F (x - latticePt k)) ∧
-      ∀ l : Fin 2 → ℤ, 𝓕⁻ (G : E 2 → ℂ) (latticePt l) = 𝓕⁻ (F : E 2 → ℂ) (latticePt l) := by
+private theorem exists_schwartz_translate {n : ℕ} (F : 𝓢(E n, ℂ)) (k : Fin n → ℤ) :
+    ∃ G : 𝓢(E n, ℂ), (∀ x, G x = F (x - latticePt k)) ∧
+      ∀ l : Fin n → ℤ, 𝓕⁻ (G : E n → ℂ) (latticePt l) = 𝓕⁻ (F : E n → ℂ) (latticePt l) := by
   refine ⟨SchwartzMap.compSubConstCLM ℂ (latticePt k) F, fun x ↦ rfl, fun l ↦ ?_⟩
-  have h1 : ⟪latticePt k, latticePt l⟫ = ((∑ i, k i * l i : ℤ) : ℝ) := by
+  have h1 : ⟪latticePt k, -latticePt l⟫ = ((-∑ i, k i * l i : ℤ) : ℝ) := by
     simp [latticePt, PiLp.inner_apply, mul_comm]
-  rw [Real.fourierInv_eq, Real.fourierInv_eq,
-    ← integral_add_right_eq_self _ (latticePt k)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  have h2 : SchwartzMap.compSubConstCLM ℂ (latticePt k) F (x + latticePt k) = F x :=
-    congrArg F (add_sub_cancel_right x (latticePt k))
-  have h3 : Real.fourierChar (⟪latticePt k, latticePt l⟫) = 1 := by
-    rw [h1, Real.fourierChar_apply']
-    rw [mul_comm]
+  have h2 : Real.fourierChar (-⟪latticePt k, -latticePt l⟫) = 1 := by
+    rw [h1, ← Int.cast_neg, neg_neg, Real.fourierChar_apply', mul_comm]
     exact Circle.exp_int_mul_two_pi _
-  simp only [h2]
-  rw [inner_add_left, AddChar.map_add_eq_mul, h3, mul_one]
+  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, ← SchwartzMap.fourier_coe,
+    ← SchwartzMap.fourier_coe, SchwartzMap.fourier_compSubConstCLM_apply, h2, one_smul]
+
+/-- The window lies in the closed ball of radius `2`. -/
+private theorem window_subset_closedBall : window ⊆ Metric.closedBall 0 2 := by
+  rintro x ⟨⟨⟨b0, b1⟩, b2⟩, b3⟩
+  simp only [mem_ofPred_eq] at b0 b1 b2 b3
+  rw [mem_closedBall_zero_iff, ← pow_le_pow_iff_left₀ (norm_nonneg _) zero_le_two two_ne_zero,
+    EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  nlinarith
 
 /-- The cut-off that separates the window from its translate. -/
 private theorem exists_cutoff : ∃ χ : 𝓢(E 2, ℂ),
     (∀ x ∈ window, χ x = 1) ∧ ∀ x : E 2, 3 / 8 ≤ x 1 → χ x = 0 := by
-  let b : ContDiffBump (0 : E 2) := ⟨3, 4, by norm_num, by norm_num⟩
-  set g : E 2 → ℝ := fun x ↦ b x * Real.smoothTransition ((3 / 8 - x 1) * 8) with hg
-  have hgs : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) g := by
-    have h1 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x : E 2 ↦ x 1 :=
-      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 ↦ ℝ) 1).contDiff
-    exact b.contDiff.mul
-      (Real.smoothTransition.contDiff.comp ((contDiff_const.sub h1).mul contDiff_const))
-  have hgc : HasCompactSupport g := b.hasCompactSupport.mul_right
-  have hs : HasCompactSupport fun x ↦ (g x : ℂ) := hgc.comp_left Complex.ofReal_zero
-  have hc : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x ↦ (g x : ℂ) :=
-    Complex.ofRealCLM.contDiff.comp hgs
-  refine ⟨hs.toSchwartzMap hc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · obtain ⟨⟨⟨b0, b1⟩, b2⟩, b3⟩ := hx
-    simp only [mem_ofPred_eq] at b0 b1 b2 b3
-    have hb : b x = 1 := by
-      refine b.one_of_mem_closedBall ?_
-      rw [mem_closedBall_zero_iff]
-      change ‖x‖ ≤ 3
-      rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero,
-        EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
-      nlinarith
-    have ht : Real.smoothTransition ((3 / 8 - x 1) * 8) = 1 :=
-      Real.smoothTransition.one_of_one_le (by linarith)
-    change (g x : ℂ) = 1
-    simp [hg, hb, ht]
-  · have ht : Real.smoothTransition ((3 / 8 - x 1) * 8) = 0 :=
-      Real.smoothTransition.zero_of_nonpos (by linarith)
-    change (g x : ℂ) = 0
-    simp [hg, ht]
+  have hK : IsCompact (closure window) :=
+    (isCompact_closedBall (0 : E 2) 2).of_isClosed_subset isClosed_closure
+      (closure_minimal window_subset_closedBall Metric.isClosed_closedBall)
+  have h1 : Continuous fun x : E 2 ↦ x 1 := PiLp.continuous_apply 2 _ 1
+  have hle : closure window ⊆ {x | x 1 ≤ 1 / 4} :=
+    closure_minimal (fun x hx ↦ (show x 1 < 1 / 4 from hx.2).le)
+      (isClosed_le h1 continuous_const)
+  obtain ⟨χ, -, hχU, hχ1⟩ := hK.exists_schwartzMap_cutoff (U := {x : E 2 | x 1 < 3 / 8})
+    (isOpen_lt h1 continuous_const) fun x hx ↦
+      lt_of_le_of_lt (hle hx) (show (1 / 4 : ℝ) < 3 / 8 by norm_num)
+  refine ⟨χ, fun x hx ↦ hχ1.self_of_nhdsSet x (subset_closure hx), fun x hx ↦ ?_⟩
+  exact image_eq_zero_of_notMem_tsupport fun h ↦ not_lt.2 hx (hχU h)
 
 /-- Stable sampling on the lattice gives the multiplier inequality in the window. -/
 private theorem isRestrictedMultiplier_of_isSampling {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -529,7 +519,7 @@ private theorem isRestrictedMultiplier_of_isSampling {p : ℝ≥0∞} (hp : 1 �
   have hθtop : eLpNorm θ 1 volume ≠ ∞ := (θ.eLpNorm_lt_top 1 volume).ne
   refine ⟨(eLpNorm θ 1 volume).toNNReal * (C * C'), fun F hF hFU hFd ↦ ?_⟩
   rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hθtop]
-  obtain ⟨Fp, hFp⟩ := exists_schwartz_indicator isClosed_exampleSet F hF hFd
+  obtain ⟨Fp, hFp⟩ := exists_schwartz_indicator F hF hFd
   set Fm : 𝓢(E 2, ℂ) := F - Fp with hFm
   obtain ⟨T, hT, hTk⟩ := exists_schwartz_translate Fm shift
   set G : 𝓢(E 2, ℂ) := Fp + T with hG
@@ -554,13 +544,8 @@ private theorem isRestrictedMultiplier_of_isSampling {p : ℝ≥0∞} (hp : 1 �
     exact hx (by simp [hG, h1, h2])
   set f : E 2 → ℂ := 𝓕⁻ (G : E 2 → ℂ) with hf
   have hfPW : f ∈ PW p exampleSet := fourierInv_mem_PW G hGK hp0
-  have hFball : 𝓕⁻ (F : E 2 → ℂ) ∈ PW p (Metric.closedBall 0 2) := by
-    refine fourierInv_mem_PW F (fun x hx ↦ ?_) hp0
-    obtain ⟨⟨⟨b0, b1⟩, b2⟩, b3⟩ := hFU hx
-    simp only [mem_ofPred_eq] at b0 b1 b2 b3
-    rw [mem_closedBall_zero_iff, ← pow_le_pow_iff_left₀ (norm_nonneg _) zero_le_two two_ne_zero,
-      EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
-    nlinarith
+  have hFball : 𝓕⁻ (F : E 2 → ℂ) ∈ PW p (Metric.closedBall 0 2) :=
+    fourierInv_mem_PW F (hFU.trans window_subset_closedBall) hp0
   -- `f` and `𝓕⁻ F` have the same samples.
   have hadd (A B : 𝓢(E 2, ℂ)) (y : E 2) :
       𝓕⁻ ((A + B : 𝓢(E 2, ℂ)) : E 2 → ℂ) y =

@@ -11,5 +11,5 @@ Depends on: M09, M13. `h(t) = √(1/4-(t-1/2)²)`, `0 ≤ t ≤ 1`.
 ## Implementation notes
 * Step 4 is shorter than above: `(0,1) + tν ∈ K` gives `h(tν₀) ≤ -tν₁`, so `ν₀(1-tν₀) ≤ tν₁²` if `ν₀ > 0`; this is false for small `t`. Hence `ν₀ = 0`, `ν₁ = -1`, and no estimate of `K` near the cusp is needed. No ball-shaped `V` is chosen: a ball inside `V` is used.
 * Steps 2 and 3 use one null set, the lines `x₀ ∈ {0,1}` and the two graphs (`bdry`): it contains the overlaps of the translates and the frontier.
-* Step 5: the cut-off is `χ(x) = b(x)·τ(8(3/8-x₁))`, with `b` a bump equal to 1 on the ball of radius 3 and `τ = Real.smoothTransition`; Lemma 2.1 is applied to the closed ball of radius 2.
+* Step 5: the cut-off `χ` is that of `IsCompact.exists_schwartzMap_cutoff` (Tau Ceti), equal to 1 near the closure of `U` and supported in `{x₁ < 3/8}`; Lemma 2.1 is applied to the closed ball of radius 2. The smoothness of `K.indicator F` is `ContDiff.indicator_of_disjoint_frontier` (Tau Ceti).
 * The lemmas of `Fefferman` (`not_isRestrictedMultiplier`, `IsMultiplier.isRestrictedMultiplier`, `hasHalfSpaceBlowup_of_defining`) are used through their statements.

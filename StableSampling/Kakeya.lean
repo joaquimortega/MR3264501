@@ -11,12 +11,6 @@ public import Mathlib
 # A Kakeya set
 
 Strips over `[0, 1]` with a union of small measure whose continuations over `[2, 3]` are disjoint.
-
-## Implementation notes
-
-The construction is explicit: `N = 2 ^ m`, and the `j`-th line is
-`y = ∑_{i < m} εᵢ 2⁻ⁱ⁻¹ (t - i / m)`, where `ε` are the binary digits of `j`
-(`finFunctionFinEquiv`). The union over `[0, 1]` has measure at most `4 / m`.
 -/
 
 open Set Filter Topology MeasureTheory
@@ -27,38 +21,29 @@ open scoped ENNReal NNReal FourierTransform SchwartzMap RealInnerProductSpace Po
 namespace StableSampling
 
 /-- A sheared rectangle has the measure of the rectangle. -/
-private lemma volume_sheared {I J : Set ℝ} (hI : MeasurableSet I) (hJ : MeasurableSet J)
+private lemma volume_setOf_sub_mem {I J : Set ℝ} (hI : MeasurableSet I) (hJ : MeasurableSet J)
     {f : ℝ → ℝ} (hf : Measurable f) :
     volume {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 - f z.1 ∈ J} = volume I * volume J := by
-  have hS : MeasurableSet {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 - f z.1 ∈ J} :=
-    (measurable_fst hI).inter ((measurable_snd.sub (hf.comp measurable_fst)) hJ)
-  rw [Measure.volume_eq_prod, Measure.prod_apply hS]
-  have h : ∀ x, volume (Prod.mk x ⁻¹' {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 - f z.1 ∈ J})
-      = I.indicator (fun _ ↦ volume J) x := by
-    intro x
-    by_cases hx : x ∈ I
-    · have : Prod.mk x ⁻¹' {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 - f z.1 ∈ J}
-          = (fun y ↦ y + -f x) ⁻¹' J := by
-        ext y; simp [hx, sub_eq_add_neg]
-      rw [this, measure_preimage_add_right, indicator_of_mem hx]
-    · have : Prod.mk x ⁻¹' {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 - f z.1 ∈ J} = ∅ := by
-        ext y; simp [hx]
-      rw [this, measure_empty, indicator_of_notMem hx]
-  simp_rw [h]
-  rw [lintegral_indicator_const hI, mul_comm]
+  have h : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1, z.2 - f z.1)) (volume.prod volume)
+      (volume.prod volume) :=
+    (MeasurePreserving.id volume).skew_product (g := fun x y ↦ y - f x)
+      (measurable_snd.sub (hf.comp measurable_fst))
+      (.of_forall fun x ↦ (measurePreserving_sub_right volume (f x)).map_eq)
+  rw [Measure.volume_eq_prod, ← Measure.prod_prod]
+  exact h.measure_preimage (hI.prod hJ).nullMeasurableSet
 
 /-- The line with binary digits `e`: the sum of the first `k` terms. -/
 private def kakeyaLine (m k : ℕ) (e : ℕ → ℝ) (t : ℝ) : ℝ :=
   ∑ i ∈ Finset.range k, e i * (1 / 2) ^ (i + 1) * (t - i / m)
 
+/-- The sum of the powers `2⁻ⁱ⁻¹` for `k ≤ i < m`. -/
 private lemma sum_Ico_half_pow {k m : ℕ} (h : k ≤ m) :
     ∑ i ∈ Finset.Ico k m, (1 / 2 : ℝ) ^ (i + 1) = (1 / 2) ^ k - (1 / 2) ^ m := by
-  induction m, h using Nat.le_induction with
-  | base => simp
-  | succ m hm ih =>
-    rw [Finset.sum_Ico_succ_top hm, ih, pow_succ]
-    ring
+  simp_rw [pow_succ, ← Finset.sum_mul]
+  rw [geom_sum_Ico' (by norm_num) h]
+  ring
 
+/-- The sum of the first `n` terms of the series `∑ (i + 1) 2⁻ⁱ⁻¹ = 2`, with its remainder. -/
 private lemma sum_range_succ_mul_half_pow (n : ℕ) :
     ∑ i ∈ Finset.range n, ((i : ℝ) + 1) * (1 / 2) ^ (i + 1) = 2 - (n + 2) * (1 / 2) ^ n := by
   induction n with
@@ -117,7 +102,8 @@ private lemma kakeyaLine_tail {m l : ℕ} (hm : 0 < m) (hl : l < m) {e : ℕ →
 private def kakeyaDigit (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) : ℝ :=
   if h : i < m then ((finFunctionFinEquiv.symm j ⟨i, h⟩ : ℕ) : ℝ) else 0
 
-private lemma kakeyaDigit_eq (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) :
+/-- The digits are `0` or `1`. -/
+private lemma kakeyaDigit_eq_zero_or_one (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) :
     kakeyaDigit m j i = 0 ∨ kakeyaDigit m j i = 1 := by
   unfold kakeyaDigit
   split
@@ -126,10 +112,12 @@ private lemma kakeyaDigit_eq (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) :
     fin_cases d <;> simp
   · simp
 
-private lemma kakeyaDigit_mem (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) :
+/-- The digits lie in `[0, 1]`. -/
+private lemma kakeyaDigit_mem_Icc (m : ℕ) (j : Fin (2 ^ m)) (i : ℕ) :
     kakeyaDigit m j i ∈ Icc (0 : ℝ) 1 := by
-  rcases kakeyaDigit_eq m j i with h | h <;> simp [h]
+  rcases kakeyaDigit_eq_zero_or_one m j i with h | h <;> simp [h]
 
+/-- A number `j < 2 ^ m` is determined by its first `m` binary digits. -/
 private lemma kakeyaDigit_injective {m : ℕ} {i j : Fin (2 ^ m)}
     (h : ∀ k < m, kakeyaDigit m i k = kakeyaDigit m j k) : i = j := by
   apply finFunctionFinEquiv.symm.injective
@@ -201,7 +189,7 @@ private lemma volume_kakeya_slab {m l : ℕ} (hm : 0 < m) (hl : l < m) :
       have hi' := Finset.mem_range.1 hi
       have him : i < m := lt_of_lt_of_le hi' hl
       simp only [hext, kakeyaDigit, dite_eq_left hi', dite_eq_left him, σ]
-    have ht := kakeyaLine_tail hm hl (kakeyaDigit_mem m j) hz
+    have ht := kakeyaLine_tail hm hl (kakeyaDigit_mem_Icc m j) hz
     refine mem_iUnion.2 ⟨σ, hz, ?_⟩
     rw [heq]
     exact ⟨by linarith [ht.1, hj.1], by linarith [ht.2, hj.2]⟩
@@ -209,7 +197,7 @@ private lemma volume_kakeya_slab {m l : ℕ} (hm : 0 < m) (hl : l < m) :
   have hf : ∀ σ, Measurable (kakeyaLine m (l + 1) (ext σ)) := fun σ ↦ by
     unfold kakeyaLine
     fun_prop
-  simp_rw [volume_sheared (I := I) (J := J) measurableSet_Icc measurableSet_Ico (hf _)]
+  simp_rw [volume_setOf_sub_mem (I := I) (J := J) measurableSet_Icc measurableSet_Ico (hf _)]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
     hI, hJ, Real.volume_Icc, Real.volume_Ico, ← ENNReal.ofReal_mul (sub_nonneg.2 (by gcongr; simp)),
     nsmul_eq_mul, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
@@ -219,17 +207,13 @@ private lemma volume_kakeya_slab {m l : ℕ} (hm : 0 < m) (hl : l < m) :
   push_cast
   linear_combination (2 / (m : ℝ) ^ 2) * h2
 
+/-- The sum of `2 ^ (l + 1 - m)` over `l < m` is at most `2`. -/
 private lemma sum_two_pow_mul_half_pow (m : ℕ) :
     ∑ l ∈ Finset.range m, (2 : ℝ) ^ (l + 1) * (1 / 2) ^ m ≤ 2 := by
-  have h : ∀ n : ℕ, ∑ l ∈ Finset.range n, (2 : ℝ) ^ (l + 1) = 2 ^ (n + 1) - 2 := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Finset.sum_range_succ, ih, pow_succ _ (n + 1)]; ring
-  rw [← Finset.sum_mul, h]
+  simp_rw [pow_succ (2 : ℝ), ← Finset.sum_mul]
+  rw [geom_sum_eq (by norm_num)]
   have h1 : (2 : ℝ) ^ m * (1 / 2) ^ m = 1 := by rw [← mul_pow]; norm_num
   have h2 : (0 : ℝ) ≤ (1 / 2) ^ m := by positivity
-  rw [pow_succ]
   linarith
 
 /-- For every `ε > 0` there are `N` strips `{(t, y) | 0 ≤ y - (s j t + b j) < 1 / N}` with slopes in
@@ -261,11 +245,11 @@ theorem exists_kakeya {ε : ℝ} (hε : 0 < ε) :
     rw [Finset.sum_mul, ← sub_eq_add_neg, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   refine ⟨2 ^ m, by positivity, s, b, fun j ↦ ⟨?_, ?_⟩, ?_, ?_⟩
-  · exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (kakeyaDigit_mem m j i).1 (by positivity)
+  · exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (kakeyaDigit_mem_Icc m j i).1 (by positivity)
   · calc s j ≤ ∑ i ∈ Finset.Ico 0 m, (1 / 2 : ℝ) ^ (i + 1) := by
           rw [← Finset.range_eq_Ico]
           exact Finset.sum_le_sum fun i _ ↦
-            mul_le_of_le_one_left (by positivity) (kakeyaDigit_mem m j i).2
+            mul_le_of_le_one_left (by positivity) (kakeyaDigit_mem_Icc m j i).2
       _ ≤ 1 := by
           rw [sum_Ico_half_pow (Nat.zero_le m), pow_zero]
           exact sub_le_self _ (by positivity)
@@ -303,20 +287,19 @@ theorem exists_kakeya {ε : ℝ} (hε : 0 < ε) :
       by_contra h
       push Not at h
       exact hij (kakeyaDigit_injective h)
-    classical
     obtain ⟨hk, hne⟩ := Nat.find_spec hex
     have hlt : ∀ l < Nat.find hex, kakeyaDigit m i l = kakeyaDigit m j l := by
       intro l hl
       by_contra h
       exact Nat.find_min hex hl ⟨hl.trans hk, h⟩
-    rcases kakeyaDigit_eq m i (Nat.find hex) with h1 | h1 <;>
-      rcases kakeyaDigit_eq m j (Nat.find hex) with h2 | h2
+    rcases kakeyaDigit_eq_zero_or_one m i (Nat.find hex) with h1 | h1 <;>
+      rcases kakeyaDigit_eq_zero_or_one m j (Nat.find hex) with h2 | h2
     · exact hne (h1.trans h2.symm)
     · have := kakeyaLine_separated hk (fun l hl ↦ (hlt l hl).symm) h2 h1
-        (kakeyaDigit_mem m j) (kakeyaDigit_mem m i) ht
+        (kakeyaDigit_mem_Icc m j) (kakeyaDigit_mem_Icc m i) ht
       linarith [hi.1, hi.2, hj.1, hj.2]
     · have := kakeyaLine_separated hk hlt h1 h2
-        (kakeyaDigit_mem m i) (kakeyaDigit_mem m j) ht
+        (kakeyaDigit_mem_Icc m i) (kakeyaDigit_mem_Icc m j) ht
       linarith [hi.1, hi.2, hj.1, hj.2]
     · exact hne (h1.trans h2.symm)
 

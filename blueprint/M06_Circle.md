@@ -4,3 +4,6 @@ Depends on: M01; Tau Ceti `Analysis.Fourier.VanDerCorput`: `norm_integral_cexp_l
 2. *`circleWave_mem_PW`.* Continuous (parametric integral on a compact interval). `L^p`, `p > 4`: `∫_{ℝ²}(1+|x|)^{-p/2} < ∞` as `p/2 > 2` (`integrable_one_add_norm`); `p = ∞` bounded. Spectrum: Fubini, `∫ circleWave 𝓕φ = ∫_0^{2π} (∫ e(⟪x,ω_t⟫) 𝓕φ(x) dx) dt = ∫_0^{2π} φ(ω_t) dt = 0` by inversion, `ω_t = (cos t, sin t)` in the circle.
 3. `circleWave 0 = 2π ≠ 0`.
 4. `schwartz_eq_zero_of_mem_PW`: `tsupport 𝓕f ⊆ K` (M01.7), so `𝓕f = 0` a.e., by continuity everywhere; injectivity.
+
+## Implementation notes
+* Step 1: the eight arcs are treated by `norm_integral_cexp_cos_le_of_nonneg` (where `cos 2t ≥ 0`, second derivative) and `norm_integral_cexp_cos_le_of_nonpos` (where `cos 2t ≤ 0`, first derivative); the sum is `norm_integral_cexp_cos_two_pi_le`, and `circleWave_eq` is the reduction to polar coordinates. The constant in `exists_norm_circleWave_le` is 64.
