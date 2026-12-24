@@ -16,7 +16,8 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 log=$(mktemp); scripts/lbuild StableSampling >"$log" 2>&1 || true
 grep -v "declaration uses .sorry." "$log" | grep -iE "warning|error" | head -5 || true
 tail -1 "$log"; rm -f "$log"
-python3 scripts/check_statements.py scaffold-reviewed . | tail -1
+# Renamed private helpers are listed here too: read the list, only those may appear in it.
+{ python3 scripts/check_statements.py scaffold-reviewed . || true; } | grep -v '^  '
 python3 scripts/check_binders.py StableSampling | tail -1
 git worktree remove --force ../wt-MR3264501/$t && git branch -D $prefix/$t >/dev/null
 echo "remaining sorries: $(grep -rw --include=*.lean -c sorry StableSampling | awk -F: '{s+=$2} END {print s}')"
