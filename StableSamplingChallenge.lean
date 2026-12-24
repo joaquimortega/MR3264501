@@ -149,7 +149,8 @@ def translate (K : Set (E n)) (k : Fin n → ℤ) : Set (E n) :=
 def IsFundamentalDomain (K : Set (E n)) : Prop :=
   volume (⋃ k, translate K k)ᶜ = 0 ∧ ∀ k, k ≠ 0 → volume (K ∩ translate K k) = 0
 
-/-- `m` is a multiplier of `𝓕L^p`, (3.2). -/
+/-- `m` is a multiplier of `𝓕L^p`, (3.2). The definition is meant for measurable and locally bounded
+`m`, as in all the statements below. -/
 def IsMultiplierFL (p : ℝ) (m : E n → ℂ) : Prop :=
   ∃ C : ℝ≥0, ∀ f : 𝓢(E n, ℂ),
     eLpNorm (invFt fun ξ ↦ m ξ * ft f ξ) (ENNReal.ofReal p) volume ≤
@@ -206,25 +207,31 @@ theorem lemma_2_1_top {f : E n → ℂ} (hf : f ∈ EK ∞ K) (x : E n) :
 
 /-- **Lemma 2.2 (Poisson formula)**: the distribution `G = ∑ F(· - 2πk)` has the Fourier
 coefficients `(2π)⁻ⁿ F̂(k)`. Here `F̂(k) = F(e_k)`, where `e_k` is a test function equal to
-`e^{-i⟪k, ·⟫}` near the support of `F`. -/
+`e^{-i⟪k, ·⟫}` near the support of `F`. Both series converge. -/
 theorem lemma_2_2 (F : 𝓢(E n, ℂ) →L[ℂ] ℂ) (hK : IsCompact K)
     (hF : ∀ φ : 𝓢(E n, ℂ), Disjoint (tsupport φ) K → F φ = 0)
     (e : (Fin n → ℤ) → 𝓢(E n, ℂ))
     (he : ∀ k, ∀ᶠ ξ in 𝓝ˢ K, e k ξ = Complex.exp (-Complex.I * (⟪latticePt k, ξ⟫ : ℝ)))
     (φ : 𝓢(E n, ℂ)) (τ : (Fin n → ℤ) → 𝓢(E n, ℂ))
     (hτ : ∀ k ξ, τ k ξ = φ (ξ + (2 * Real.pi) • latticePt k)) :
-    ∑' k, F (τ k) = ∑' k, (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
-      ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ := by
+    Summable (fun k ↦ F (τ k)) ∧
+      Summable (fun k ↦ (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
+        ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ) ∧
+      ∑' k, F (τ k) = ∑' k, (((2 * Real.pi) ^ n : ℝ)⁻¹ * F (e k)) *
+        ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * φ ξ := by
   sorry
 
 /-- **Lemma 2.3**: if `F = ∑ c(k) e^{i⟪k, ·⟫}` with `c ∈ ℓ^p`, then `φ F` is the Fourier transform
-of a function `u` with `‖u‖_p ≤ C ‖c‖_p`. -/
+of a function `u` with `‖u‖_p ≤ C ‖c‖_p`. The series converges as a distribution. -/
 theorem lemma_2_3 (hp : 1 ≤ p) (φ : 𝓢(E n, ℂ)) :
     ∃ C : ℝ≥0, ∀ c : (Fin n → ℤ) → ℂ, Summable (fun k ↦ ‖c k‖ ^ p) →
       ∃ u : E n → ℂ, MemLp u (ENNReal.ofReal p) volume ∧
         ∫⁻ x, ‖u x‖ₑ ^ p ≤ C * ∑' k, ‖c k‖ₑ ^ p ∧
-        ∀ ψ : 𝓢(E n, ℂ), ∫ x, u x * ft ψ x =
-          ∑' k, c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ) := by
+        ∀ ψ : 𝓢(E n, ℂ),
+          Summable (fun k ↦
+            c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ)) ∧
+          ∫ x, u x * ft ψ x =
+            ∑' k, c k * ∫ ξ, Complex.exp (Complex.I * (⟪latticePt k, ξ⟫ : ℝ)) * (φ ξ * ψ ξ) := by
   sorry
 
 /-- **Lemma 2.4**: `𝓢 ∩ E_K^p` is dense in `E_K^p` if `K` is regular. -/
@@ -281,7 +288,7 @@ theorem isFundamentalDomain_of_isIsomorphism (hp : 1 < p) (hK : IsCompact K)
     IsFundamentalDomain K := by
   sorry
 
-/-- A multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
+/-- A bounded multiplier of `𝓕L^p` is a multiplier of `𝓕L^q`, `1/p + 1/q = 1` (p. 346). -/
 theorem isMultiplierFL_conjExponent {q : ℝ} (hpq : p.HolderConjugate q) {m : E n → ℂ}
     (hm : Measurable m) {B : ℝ} (hB : ∀ᵐ ξ, ‖m ξ‖ ≤ B) (h : IsMultiplierFL p m) :
     IsMultiplierFL q m := by
